@@ -70,6 +70,68 @@
             50% { box-shadow: 0 0 25px rgba(16, 185, 129, 0.45); }
         }
         .pulse-glow { animation: pulseGlow 2.5s infinite; }
+
+        /* Profitize Visual & Motion System — E-commerce & Sports (Emerald / Gold / Dark) */
+        h1, h2, h3, .font-heading {
+            letter-spacing: -0.025em;
+            font-feature-settings: "ss01", "cv01";
+        }
+        ::selection {
+            background: rgba(16, 185, 129, 0.32);
+            color: #ffffff;
+        }
+        .profitize-aurora {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+            background:
+                radial-gradient(680px circle at 12% 10%, rgba(16, 185, 129, 0.14), transparent 55%),
+                radial-gradient(560px circle at 88% 18%, rgba(251, 191, 36, 0.10), transparent 55%),
+                radial-gradient(620px circle at 50% 92%, rgba(16, 185, 129, 0.08), transparent 60%);
+            animation: profitizeAuroraDrift 18s ease-in-out infinite alternate;
+        }
+        @keyframes profitizeAuroraDrift {
+            0% { transform: translate3d(0, 0, 0) scale(1); }
+            100% { transform: translate3d(0, -14px, 0) scale(1.03); }
+        }
+        .profitize-spotlight,
+        .escudo-card {
+            position: relative;
+            overflow: hidden;
+        }
+        .profitize-spotlight::before,
+        .escudo-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+            background: radial-gradient(
+                480px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+                rgba(16, 185, 129, 0.14),
+                rgba(251, 191, 36, 0.05) 35%,
+                transparent 60%
+            );
+            z-index: 1;
+        }
+        .profitize-spotlight:hover::before,
+        .escudo-card:hover::before {
+            opacity: 1;
+        }
+        button, a[role="button"], .btn {
+            transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+        }
+        button:active, a[role="button"]:active, .btn:active {
+            transform: scale(0.98);
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .profitize-aurora { animation: none; }
+            .profitize-spotlight::before, .escudo-card::before { transition: none; }
+            button:active, a[role="button"]:active, .btn:active { transform: none; }
+        }
     </style>
   <meta name="color-scheme" content="dark">
   <meta name="darkreader-lock">
@@ -94,6 +156,7 @@
   </script>
 </head>
 <body class="text-slate-100 min-h-screen flex flex-col justify-between selection:bg-emerald-500 selection:text-black">
+    <div class="profitize-aurora" aria-hidden="true"></div>
 
     <!-- 1. BARRA DE AVISOS (TOP BAR COM GATILHOS DE CONVERSÃO) -->
     <div id="top-announcement-bar" class="bg-gradient-to-r from-emerald-600 via-teal-500 to-emerald-600 text-black py-2 px-4 text-[11px] sm:text-xs font-black tracking-wide flex items-center justify-between shadow-md">
@@ -938,6 +1001,15 @@
           }
         });
       })();
+
+      // Profitize pointer-tracking spotlight
+      document.addEventListener('pointermove', function (e) {
+        const target = e.target && e.target.closest ? e.target.closest('.profitize-spotlight, .escudo-card') : null;
+        if (!target) return;
+        const rect = target.getBoundingClientRect();
+        target.style.setProperty('--mouse-x', (e.clientX - rect.left) + 'px');
+        target.style.setProperty('--mouse-y', (e.clientY - rect.top) + 'px');
+      }, { passive: true });
     </script>
 </body>
 </html>
