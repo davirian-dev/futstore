@@ -581,7 +581,7 @@ function iniciarCheckoutDireto(modo) {
         resumo += `💰 *Total com Desconto Pix:* R$ ${totalPix.toFixed(2).replace('.', ',')}\n\n`;
         resumo += `Gostaria de informar meus dados de entrega e tirar dúvidas de medidas!`;
 
-        const zapUrl = `https://wa.me/5571988887777?text=${encodeURIComponent(resumo)}`;
+        const zapUrl = `https://wa.me/5571996815876?text=${encodeURIComponent(resumo)}`;
         window.open(zapUrl, '_blank');
     }
 }
@@ -682,7 +682,7 @@ function salvarNovoPedidoNoPainel(pedido) {
 function enviarComprovanteZap() {
     if (!pedidoAtualGerado) return;
     const msg = `Olá, Davi/Ruan/Guilherme! Acabei de realizar o pagamento Pix do pedido #${pedidoAtualGerado.id} no valor de R$ ${pedidoAtualGerado.valor.toFixed(2).replace('.', ',')}!\n\nCliente: ${pedidoAtualGerado.cliente}\nWhatsApp: ${pedidoAtualGerado.whatsapp}\nEndereço: ${pedidoAtualGerado.endereco} (CEP: ${pedidoAtualGerado.cep})\n\nSegue o comprovante em anexo!`;
-    window.open(`https://wa.me/5571988887777?text=${encodeURIComponent(msg)}`, '_blank');
+    window.open(`https://wa.me/5571996815876?text=${encodeURIComponent(msg)}`, '_blank');
 }
 
 function fecharModalPix() {
@@ -713,7 +713,7 @@ function comprarViaWhatsAppDireto() {
     }
 
     msg += `\nPode me passar o prazo para o meu CEP?`;
-    window.open(`https://wa.me/5571988887777?text=${encodeURIComponent(msg)}`, '_blank');
+    window.open(`https://wa.me/5571996815876?text=${encodeURIComponent(msg)}`, '_blank');
 }
 
 // 10. TELA DE RASTREAMENTO
@@ -745,7 +745,7 @@ function rastrearEncomenda() {
             <div>📍 <strong>Última atualização:</strong> Objeto em transferência para o Centro de Distribuição em Salvador/BA.</div>
             <div class="text-[10px] text-slate-500">Previsão estimada de entrega: 2 a 4 dias úteis.</div>
         </div>
-        <a href="https://wa.me/5571988887777?text=Gostaria%20de%20informa%C3%A7%C3%B5es%20do%20rastreio%20${cod}" target="_blank" class="mt-2 block text-center py-2 rounded-xl bg-white/5 hover:bg-emerald-500/10 text-emerald-400 font-bold text-xs">
+        <a href="https://wa.me/5571996815876?text=Gostaria%20de%20informa%C3%A7%C3%B5es%20do%20rastreio%20${cod}" target="_blank" class="mt-2 block text-center py-2 rounded-xl bg-white/5 hover:bg-emerald-500/10 text-emerald-400 font-bold text-xs">
             Acompanhar pelo WhatsApp Oficial
         </a>
     `;
