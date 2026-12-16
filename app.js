@@ -212,7 +212,7 @@ function abrirModalProduto(id) {
 
     produtoSelecionado = p;
     versaoSelecionada = 'torcedor';
-    tamanhoSelecionado = 'G';
+    tamanhoSelecionado = window.futstoreTamanhoRuler || 'G';
 
     // Imagem e Tag
     document.getElementById("modal-prod-img").src = p.imagem;
@@ -242,7 +242,7 @@ function abrirModalProduto(id) {
 
     // Resetar botões de versão e tamanho
     selecionarVersao('torcedor');
-    selecionarTamanho('G');
+    selecionarTamanho(tamanhoSelecionado);
 
     // Limpar cálculo frete
     document.getElementById("resultado-frete-rapido").classList.add("hidden");
@@ -366,7 +366,7 @@ function adicionarDiretoRapido(id) {
         preco: p.preco,
         imagem: p.imagem,
         versao: 'torcedor',
-        tamanho: 'G',
+        tamanho: window.futstoreTamanhoRuler || 'G',
         personalizado: false,
         estampa: null,
         qtd: 1
