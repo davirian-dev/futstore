@@ -260,6 +260,14 @@
     @media(min-width:760px){.nix-cta-fixed{display:none}.nix-hero{grid-template-columns:1.1fr .9fr;align-items:center}.nix-specs{grid-template-columns:repeat(4,1fr)}.nix-bento{grid-template-columns:repeat(3,1fr)}.nix-b.wide{grid-column:span 2}.nix-steps{grid-template-columns:repeat(3,1fr)}}
     @media(max-width:759px){body{padding-bottom:92px}}
     @media(prefers-reduced-motion:reduce){.nix-shirt{transform:none}}
+    /* Auditoria de telas 17/12/2026: alvos de toque e banner de cookies */
+    .nav-btn{min-height:40px;padding-top:10px;padding-bottom:10px}
+    footer a,footer button{min-height:38px;display:inline-flex;align-items:center;padding-top:8px;padding-bottom:8px}
+    footer a{min-width:38px;justify-content:center}
+    body.lgpd-open{padding-bottom:132px}
+    body.lgpd-open .nix-cta-fixed,body.lgpd-open #live-social-proof{display:none!important}
+    @media(max-width:759px){.nix-hero{padding-top:4px}.nix-hero h1{margin:10px 0}.nix-ctas{margin-top:14px}}
+
     </style>
 </head>
 <body class="text-slate-100 min-h-screen flex flex-col justify-between selection:bg-emerald-500 selection:text-black bg-grain-overlay">
@@ -293,7 +301,7 @@
                 </div>
                 <div>
                     <span class="font-heading font-black text-lg sm:text-2xl text-white tracking-wider">FUT<span class="text-emerald-400">STORE</span></span>
-                    <span class="block text-[8px] sm:text-[9px] text-slate-400 -mt-1 font-mono tracking-widest uppercase">Mantos 1:1 Premium</span>
+                    <span class="block text-[11px] text-slate-400 -mt-1 font-mono tracking-wide uppercase">Mantos 1:1 Premium</span>
                 </div>
             </a>
 
@@ -328,7 +336,7 @@
                 <button onclick="abrirModalCarrinho()" class="relative p-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs flex items-center gap-2 shadow-lg shadow-emerald-500/20 transition-all">
                     <i data-lucide="shopping-bag" class="w-4 h-4"></i>
                     <span class="hidden sm:inline">Carrinho</span>
-                    <span id="badge-carrinho" class="w-5 h-5 rounded-full bg-black text-emerald-400 text-[10px] font-black flex items-center justify-center">0</span>
+                    <span id="badge-carrinho" class="w-5 h-5 rounded-full bg-black text-emerald-400 text-[11px] font-black flex items-center justify-center">0</span>
                 </button>
             </div>
         </div>
@@ -580,14 +588,14 @@
                         <div class="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-xs">RA</div>
                         <div>
                             <div class="text-xs font-bold text-white">Rodrigo Alves</div>
-                            <div class="text-[10px] text-slate-400">Salvador - BA</div>
+                            <div class="text-[11px] text-slate-400">Salvador - BA</div>
                         </div>
                     </div>
                     <div class="text-amber-400 text-xs flex">★★★★★</div>
                     <p class="text-xs text-slate-300 leading-relaxed italic">
                         "Peguei a camisa do Bahia com silk do Cauly. O acabamento do bordado e do tecido me impressionou, padrão de loja oficial!"
                     </p>
-                    <span class="text-[10px] text-emerald-400 font-mono block">Manto: Bahia Titular 24/25</span>
+                    <span class="text-[11px] text-emerald-400 font-mono block">Manto: Bahia Titular 24/25</span>
                 </div>
 
                 <!-- Depoimento 2 -->
@@ -596,14 +604,14 @@
                         <div class="w-8 h-8 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold text-xs">MV</div>
                         <div>
                             <div class="text-xs font-bold text-white">Marcos Vinicius</div>
-                            <div class="text-[10px] text-slate-400">Feira de Santana - BA</div>
+                            <div class="text-[11px] text-slate-400">Feira de Santana - BA</div>
                         </div>
                     </div>
                     <div class="text-amber-400 text-xs flex">★★★★★</div>
                     <p class="text-xs text-slate-300 leading-relaxed italic">
                         "Comprei no combo de 2 e a 3ª saiu de graça. Chegou em 12 dias bem embalado com as etiquetas da Champions League!"
                     </p>
-                    <span class="text-[10px] text-emerald-400 font-mono block">Manto: Real Madrid Home</span>
+                    <span class="text-[11px] text-emerald-400 font-mono block">Manto: Real Madrid Home</span>
                 </div>
 
                 <!-- Depoimento 3 -->
@@ -612,14 +620,14 @@
                         <div class="w-8 h-8 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center font-bold text-xs">GF</div>
                         <div>
                             <div class="text-xs font-bold text-white">Gabriel Ferreira</div>
-                            <div class="text-[10px] text-slate-400">São Paulo - SP</div>
+                            <div class="text-[11px] text-slate-400">São Paulo - SP</div>
                         </div>
                     </div>
                     <div class="text-amber-400 text-xs flex">★★★★★</div>
                     <p class="text-xs text-slate-300 leading-relaxed italic">
                         "A retrô do Barcelona de 1999 do Rivaldo é um espetáculo. Costuras perfeitas e o Pix de 1 clique é muito rápido."
                     </p>
-                    <span class="text-[10px] text-emerald-400 font-mono block">Manto: Barça Centenário 1999</span>
+                    <span class="text-[11px] text-emerald-400 font-mono block">Manto: Barça Centenário 1999</span>
                 </div>
 
                 <!-- Depoimento 4 -->
@@ -628,14 +636,14 @@
                         <div class="w-8 h-8 rounded-full bg-purple-500/20 text-purple-400 flex items-center justify-center font-bold text-xs">TC</div>
                         <div>
                             <div class="text-xs font-bold text-white">Tiago Castro</div>
-                            <div class="text-[10px] text-slate-400">Lauro de Freitas - BA</div>
+                            <div class="text-[11px] text-slate-400">Lauro de Freitas - BA</div>
                         </div>
                     </div>
                     <div class="text-amber-400 text-xs flex">★★★★★</div>
                     <p class="text-xs text-slate-300 leading-relaxed italic">
                         "Atendimento excelente no WhatsApp, tiraram minhas dúvidas de tamanho M vs G. A camisa do Leão serviu como uma luva!"
                     </p>
-                    <span class="text-[10px] text-emerald-400 font-mono block">Manto: Vitória Rubro-Negra</span>
+                    <span class="text-[11px] text-emerald-400 font-mono block">Manto: Vitória Rubro-Negra</span>
                 </div>
             </div>
         </section>
@@ -657,7 +665,7 @@
                     <div class="relative rounded-2xl overflow-hidden border border-white/10 bg-black/40 group aspect-square">
                         <img id="modal-prod-img" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/%3E" alt="Manto" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
                         <span id="modal-prod-tag" class="absolute top-3 left-3 px-3 py-1 rounded-full bg-emerald-500 text-black text-xs font-extrabold uppercase tracking-wider"></span>
-                        <div class="absolute bottom-2 right-2 px-2 py-1 bg-black/70 rounded-md text-[10px] text-slate-300 font-mono flex items-center gap-1">
+                        <div class="absolute bottom-2 right-2 px-2 py-1 bg-black/70 rounded-md text-[11px] text-slate-300 font-mono flex items-center gap-1">
                             <i data-lucide="zoom-in" class="w-3 h-3"></i> Passe o mouse para zoom
                         </div>
                     </div>
@@ -693,11 +701,11 @@
                         <div class="grid grid-cols-2 gap-2">
                             <button type="button" onclick="selecionarVersao('torcedor')" id="btn-versao-torcedor" class="p-2.5 rounded-xl border border-emerald-500 bg-emerald-500/10 text-emerald-400 text-xs font-bold text-left transition-all">
                                 <div class="font-black">Versão Torcedor</div>
-                                <div class="text-[10px] text-slate-400 font-normal">Corte tradicional confortável</div>
+                                <div class="text-[11px] text-slate-400 font-normal">Corte tradicional confortável</div>
                             </button>
                             <button type="button" onclick="selecionarVersao('jogador')" id="btn-versao-jogador" class="p-2.5 rounded-xl border border-white/10 bg-white/5 text-slate-300 text-xs font-bold text-left hover:border-white/30 transition-all">
                                 <div class="font-black">Versão Jogador (+R$ 20)</div>
-                                <div class="text-[10px] text-slate-400 font-normal">Mais justa, escudo termocolante</div>
+                                <div class="text-[11px] text-slate-400 font-normal">Mais justa, escudo termocolante</div>
                             </button>
                         </div>
                     </div>
@@ -734,18 +742,18 @@
                         <div id="campos-personalizacao" class="hidden space-y-2.5 pt-1">
                             <div class="grid grid-cols-3 gap-2">
                                 <div class="col-span-2">
-                                    <label class="text-[10px] font-bold text-slate-400 block mb-1">Nome na Camisa (Máx 12 letras):</label>
+                                    <label class="text-[11px] font-bold text-slate-400 block mb-1">Nome na Camisa (Máx 12 letras):</label>
                                     <input type="text" id="input-personaliza-nome" maxlength="12" placeholder="Ex: VINI JR" class="w-full uppercase px-3 py-2 rounded-xl bg-pitch-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500">
                                 </div>
                                 <div>
-                                    <label class="text-[10px] font-bold text-slate-400 block mb-1">Número (0 a 99):</label>
+                                    <label class="text-[11px] font-bold text-slate-400 block mb-1">Número (0 a 99):</label>
                                     <input type="number" id="input-personaliza-num" min="0" max="99" placeholder="7" class="w-full px-3 py-2 rounded-xl bg-pitch-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500">
                                 </div>
                             </div>
 
                             <!-- Seletor de Patches -->
                             <div>
-                                <label class="text-[10px] font-bold text-slate-400 block mb-1">Adicionar Patch Oficial da Manga:</label>
+                                <label class="text-[11px] font-bold text-slate-400 block mb-1">Adicionar Patch Oficial da Manga:</label>
                                 <select id="select-patch" class="w-full px-3 py-2 rounded-xl bg-pitch-900 border border-white/10 text-xs text-slate-200 focus:outline-none focus:border-purple-500">
                                     <option value="sem_patch">Sem Patch na Manga</option>
                                     <option value="champions">Patch Champions League (+R$ 15,00)</option>
@@ -754,7 +762,7 @@
                                     <option value="copa_mundo">Patch Copa do Mundo (+R$ 15,00)</option>
                                 </select>
                             </div>
-                            <p class="text-[10px] text-purple-300 italic">*Camisas personalizadas com silk são confeccionadas sob medida.</p>
+                            <p class="text-[11px] text-purple-300 italic">*Camisas personalizadas com silk são confeccionadas sob medida.</p>
                         </div>
                     </div>
 
@@ -1089,13 +1097,13 @@
     <script src="app.js"></script>
 
     <!-- Banner de Consentimento LGPD -->
-    <div id="lgpd-cookie-banner" class="hidden fixed bottom-4 left-4 right-4 sm:left-6 sm:right-auto sm:max-w-md z-50 bg-slate-900/95 border border-white/15 rounded-2xl p-4 shadow-2xl backdrop-blur-md text-xs text-slate-300">
-        <p class="mb-3 leading-relaxed">
+    <div id="lgpd-cookie-banner" class="hidden fixed bottom-2 left-2 right-2 sm:bottom-4 sm:left-6 sm:right-auto sm:max-w-md z-50 bg-slate-900/95 border border-white/15 rounded-2xl p-2.5 shadow-2xl backdrop-blur-md text-[11px] text-slate-300 flex items-center gap-3">
+        <p class="flex-1 leading-snug">
             Usamos cookies essenciais e métricas para melhorar sua experiência na FutStore. Veja nossa <a href="/privacidade.html" class="text-amber-400 underline font-semibold">Política de Privacidade</a>.
         </p>
-        <div class="flex items-center gap-2 justify-end">
-            <button id="lgpd-decline" class="px-3 py-1.5 rounded-lg border border-white/15 text-slate-300 hover:bg-white/10 transition-colors">Recusar</button>
-            <button id="lgpd-accept" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-semibold transition-colors">Aceitar</button>
+        <div class="flex flex-col gap-1.5 shrink-0">
+            <button id="lgpd-decline" class="px-3.5 min-h-[38px] rounded-lg border border-white/15 text-slate-300 hover:bg-white/10 transition-colors">Recusar</button>
+            <button id="lgpd-accept" class="px-3.5 min-h-[38px] rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-semibold transition-colors">Aceitar</button>
         </div>
     </div>
 
@@ -1107,14 +1115,17 @@
         const banner = document.getElementById('lgpd-cookie-banner');
         if (banner && !localStorage.getItem(key)) {
           banner.classList.remove('hidden');
+          document.body.classList.add('lgpd-open');
         }
         document.getElementById('lgpd-accept')?.addEventListener('click', function () {
           localStorage.setItem(key, 'accepted');
           banner?.classList.add('hidden');
+          document.body.classList.remove('lgpd-open');
         });
         document.getElementById('lgpd-decline')?.addEventListener('click', function () {
           localStorage.setItem(key, 'declined');
           banner?.classList.add('hidden');
+          document.body.classList.remove('lgpd-open');
         });
         window.addEventListener('DOMContentLoaded', function () {
           if (window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {

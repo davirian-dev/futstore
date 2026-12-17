@@ -57,15 +57,15 @@ function renderizarProdutos(lista) {
         card.innerHTML = `
             <div class="relative overflow-hidden aspect-square bg-black/40 cursor-pointer" onclick="abrirModalProduto('${p.id}')">
                 <img src="${p.imagem}" alt="${p.nome}" loading="lazy" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=700&q=80';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
-                <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-black/75 backdrop-blur-md text-[10px] font-bold text-emerald-400 border border-white/10">
+                <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-black/75 backdrop-blur-md text-[11px] font-bold text-emerald-400 border border-white/10">
                     ${p.tag}
                 </span>
                 ${p.pronta_entrega ? `
-                    <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-emerald-500 text-black text-[9px] font-black uppercase tracking-wider">
+                    <span class="absolute top-10 sm:top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-emerald-500 text-black text-[11px] font-black uppercase tracking-wide">
                         Pronta Entrega
                     </span>
                 ` : `
-                    <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-white text-[9px] font-bold uppercase tracking-wider">
+                    <span class="absolute top-10 sm:top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-white text-[11px] font-bold uppercase tracking-wide">
                         Sob Encomenda
                     </span>
                 `}
@@ -73,7 +73,7 @@ function renderizarProdutos(lista) {
 
             <div class="p-3.5 sm:p-4 flex flex-col justify-between flex-1 space-y-3">
                 <div>
-                    <span class="text-[10px] font-mono text-emerald-400 uppercase tracking-wider">${p.time}</span>
+                    <span class="text-[11px] font-mono text-emerald-400 uppercase tracking-wider">${p.time}</span>
                     <h3 class="text-xs sm:text-sm font-bold text-white line-clamp-2 hover:text-emerald-400 transition-colors cursor-pointer" onclick="abrirModalProduto('${p.id}')">
                         ${p.nome}
                     </h3>
@@ -84,7 +84,7 @@ function renderizarProdutos(lista) {
                         <span class="text-xs line-through text-slate-500 font-mono">R$ ${p.preco_antigo.toFixed(2).replace('.', ',')}</span>
                         <span class="text-base sm:text-lg font-heading font-black text-emerald-400">R$ ${p.preco.toFixed(2).replace('.', ',')}</span>
                     </div>
-                    <div class="text-[10px] text-slate-300 font-medium">
+                    <div class="text-[11px] text-slate-300 font-medium">
                         R$ ${precoPix} à vista no <strong class="text-emerald-400">Pix</strong> ou 12x de R$ ${precoParcela}
                     </div>
                 </div>
@@ -176,13 +176,13 @@ function buscarProdutos(termo) {
     }
 
     dropdown.innerHTML = `
-        <div class="text-[10px] uppercase font-bold text-slate-400 px-3 py-1">Resultados (${resultados.length}):</div>
+        <div class="text-[11px] uppercase font-bold text-slate-400 px-3 py-1">Resultados (${resultados.length}):</div>
         ${resultados.slice(0, 5).map(p => `
             <div onclick="abrirModalProduto('${p.id}'); fecharDropdownBusca();" class="flex items-center gap-3 p-2 rounded-xl hover:bg-white/5 cursor-pointer transition-colors">
                 <img src="${p.imagem}" class="w-10 h-10 object-cover rounded-lg border border-white/10">
                 <div class="flex-1 min-w-0">
                     <div class="text-xs font-bold text-white truncate">${p.nome}</div>
-                    <div class="text-[10px] text-emerald-400 font-mono">R$ ${p.preco.toFixed(2).replace('.', ',')} • ${p.time}</div>
+                    <div class="text-[11px] text-emerald-400 font-mono">R$ ${p.preco.toFixed(2).replace('.', ',')} • ${p.time}</div>
                 </div>
                 <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500"></i>
             </div>
@@ -459,10 +459,10 @@ function renderizarCarrinhoItens() {
 
         const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         const detalhesEstampa = it.personalizado ? `
-            <div class="text-[10px] text-purple-300 font-mono mt-0.5">
+            <div class="text-[11px] text-purple-300 font-mono mt-0.5">
                 Silk: <strong>${esc(it.estampa.nome)} #${esc(it.estampa.numero)}</strong> • ${esc(it.estampa.patch)}
             </div>
-        ` : `<div class="text-[10px] text-slate-500">Sem personalização (lisa)</div>`;
+        ` : `<div class="text-[11px] text-slate-500">Sem personalização (lisa)</div>`;
 
         itemEl.innerHTML = `
             <img src="${it.imagem}" class="w-14 h-14 object-cover rounded-xl border border-white/10 shrink-0">
@@ -739,11 +739,11 @@ function rastrearEncomenda() {
     resDiv.innerHTML = `
         <div class="flex items-center justify-between border-b border-white/10 pb-2">
             <span class="font-bold text-white font-mono">${cod.toUpperCase()}</span>
-            <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-bold text-[10px]">Em Trânsito</span>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-bold text-[11px]">Em Trânsito</span>
         </div>
         <div class="space-y-1.5 pt-1 text-slate-300">
             <div>📍 <strong>Última atualização:</strong> Objeto em transferência para o Centro de Distribuição em Salvador/BA.</div>
-            <div class="text-[10px] text-slate-500">Previsão estimada de entrega: 2 a 4 dias úteis.</div>
+            <div class="text-[11px] text-slate-500">Previsão estimada de entrega: 2 a 4 dias úteis.</div>
         </div>
         <a href="https://wa.me/5571996815876?text=Gostaria%20de%20informa%C3%A7%C3%B5es%20do%20rastreio%20${cod}" target="_blank" class="mt-2 block text-center py-2 rounded-xl bg-white/5 hover:bg-emerald-500/10 text-emerald-400 font-bold text-xs">
             Acompanhar pelo WhatsApp Oficial
