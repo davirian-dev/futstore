@@ -593,7 +593,7 @@ function gerarPixComDados() {
     const cep = document.getElementById("chk-cep").value.trim();
     const endereco = document.getElementById("chk-endereco").value.trim();
 
-    if (!nome || !whatsapp || !cpf || !endereco) {
+    if (!nome || !whatsapp || !endereco) {
         alert("Por favor, preencha todos os campos obrigatórios para o envio.");
         return;
     }
@@ -611,13 +611,10 @@ function gerarPixComDados() {
     const cupomCodigo = cupomAplicado ? cupomAplicado.codigo : "SITE_DIRETO";
 
     const primeiroItem = carrinho[0];
+    // Pedido persistido (local/nuvem): SEM nome, WhatsApp, CPF, CEP ou endereco.
+    // Dado de entrega fica so em memoria e segue no WhatsApp da loja (comprovante).
     const novoPedido = {
         id: idPedido,
-        cliente: nome,
-        whatsapp: whatsapp.startsWith('55') ? whatsapp : `55${whatsapp}`,
-        cpf: cpf,
-        cep: cep,
-        endereco: endereco,
         data: new Date().toISOString().replace('T', ' ').slice(0, 16),
         periodo: "hoje",
         item: carrinho.map(c => c.nome).join(', '),
@@ -625,17 +622,17 @@ function gerarPixComDados() {
         personalizado: primeiroItem.personalizado,
         estampa: primeiroItem.estampa,
         valor: totalPix,
-        cmv: totalPix * 0.48, // Custo aproximado de fabricação/peça
+        cmv: totalPix * 0.48,
         taxas: 3.50,
         pagamento: "Pix",
-        status: "Pago (Aguardando Separação)",
+        status: "Aguardando comprovante no WhatsApp",
         tipo_op: primeiroItem.personalizado ? "personalizacao" : "pago_separacao",
         canal: "Site",
         socio: socioResponsavel,
         cupom: cupomCodigo
     };
 
-    pedidoAtualGerado = novoPedido;
+    pedidoAtualGerado = { ...novoPedido, cliente: nome, whatsapp: whatsapp.startsWith('55') ? whatsapp : `55${whatsapp}`, cep: cep, endereco: endereco };
 
     // Gravar diretamente no banco de pedidos dos sócios
     salvarNovoPedidoNoPainel(novoPedido);
@@ -671,7 +668,8 @@ function salvarNovoPedidoNoPainel(pedido) {
     pedidosAtuais.unshift(pedido);
     localStorage.setItem("futstore_pedidos_admin", JSON.stringify(pedidosAtuais));
 
-    // Sincroniza em tempo real no Cloud Firestore
+    // Sincroniza no Firestore apenas o resumo sem dado pessoal (ver firestore.rules).
+    // Nome/WhatsApp/CPF/endereco NUNCA sao gravados na nuvem.
     if (window.futstoreDb) {
         window.futstoreDb.collection("futstore_pedidos").doc(pedido.id).set(pedido)
             .then(() => console.log("✅ [Firebase] Pedido salvo na nuvem com sucesso:", pedido.id))

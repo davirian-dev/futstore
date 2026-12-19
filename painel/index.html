@@ -10,6 +10,7 @@
     <!-- Firebase SDK (Compat) -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script>
         const firebaseConfig = {
             apiKey: "AIzaSyDkHFOxDdyQFhJLU0zh07KTCCmKDe1kjjk",
@@ -21,6 +22,7 @@
         };
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
         window.futstoreDb = firebase.firestore();
+        window.futstoreAuth = firebase.auth();
     </script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@700;800&display=swap" rel="stylesheet">
     <style>
@@ -32,22 +34,23 @@
 </head>
 <body class="text-slate-100 min-h-screen p-3 sm:p-6 lg:p-8">
 
-    <!-- TELA DE BLOQUEIO POR PIN -->
-    <div id="pin-screen" class="fixed inset-0 z-50 bg-[#07090E] flex flex-col items-center justify-center p-4">
+    <!-- LOGIN DOS SÓCIOS (Firebase Auth) -->
+    <div id="login-screen" class="fixed inset-0 z-50 bg-[#07090E] flex flex-col items-center justify-center p-4">
         <div class="max-w-xs w-full bg-[#0D121F] border border-white/10 rounded-3xl p-6 text-center shadow-2xl">
             <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center mx-auto mb-3">
                 <i data-lucide="shield-check" class="w-6 h-6"></i>
             </div>
             <h2 class="text-xl font-heading font-black text-white">Painel dos Sócios</h2>
-            <p class="text-xs text-slate-400 mt-1 mb-5">Área restrita de gestão para os 3 amigos de infância da FutStore.</p>
-
-            <form onsubmit="event.preventDefault(); verificarPin();">
-                <input type="password" id="input-pin" maxlength="6" placeholder="PIN" autofocus class="w-full text-center py-3 px-4 rounded-xl bg-black/60 border border-white/10 text-2xl font-mono text-emerald-400 tracking-widest focus:outline-none focus:border-emerald-400 mb-4">
-                <button type="submit" class="w-full py-3 bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-sm rounded-xl shadow-lg shadow-emerald-500/20 transition-all">
+            <p class="text-xs text-slate-400 mt-1 mb-5">Acesso restrito. Entre com o e-mail e a senha de sócio cadastrados no Firebase. O PIN antigo foi removido por segurança.</p>
+            <form onsubmit="event.preventDefault(); fazerLogin();" class="space-y-3 text-left">
+                <input type="email" id="input-email" required autocomplete="username" placeholder="E-mail do sócio" class="w-full py-3 px-4 rounded-xl bg-black/60 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400">
+                <input type="password" id="input-senha" required autocomplete="current-password" placeholder="Senha" class="w-full py-3 px-4 rounded-xl bg-black/60 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400">
+                <button type="submit" id="btn-login" class="w-full py-3 bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-sm rounded-xl shadow-lg shadow-emerald-500/20 transition-all">
                     Entrar no Painel
                 </button>
             </form>
-            <p id="pin-erro" class="hidden text-xs text-red-400 font-bold mt-3">PIN incorreto. Tente novamente.</p>
+            <p id="login-erro" class="hidden text-xs text-red-400 font-bold mt-3"></p>
+            <p class="text-[11px] text-slate-500 mt-4">Sem acesso? Peça ao Davi para cadastrar seu usuário. Não compartilhe sua senha.</p>
         </div>
     </div>
 
@@ -92,7 +95,7 @@
             <div class="flex flex-col sm:flex-row items-center gap-3">
                 <div class="relative flex-1 w-full">
                     <i data-lucide="search" class="w-4 h-4 text-emerald-400 absolute left-4 top-1/2 -translate-y-1/2"></i>
-                    <input type="text" id="input-busca-global" oninput="buscarGlobal()" placeholder="Buscar por Nome do Cliente, CPF ou Número do Pedido (Ex: #FUT-1002)..." class="w-full pl-11 pr-4 py-3 rounded-xl bg-black/60 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400 transition-all font-mono">
+                    <input type="text" id="input-busca-global" oninput="buscarGlobal()" placeholder="Buscar por número do pedido, produto ou sócio (Ex: #FUT-1002)..." class="w-full pl-11 pr-4 py-3 rounded-xl bg-black/60 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400 transition-all font-mono">
                 </div>
                 <button onclick="resetarBusca()" class="w-full sm:w-auto px-4 py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-slate-300">
                     Limpar
@@ -237,9 +240,6 @@
                     <span id="badge-filtro-operacao" class="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] text-slate-300">Geral</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button onclick="carregarDadosExemplo()" class="px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-xs font-bold transition-all">
-                        + Gerar Pedidos de Teste
-                    </button>
                     <button onclick="filtrarOperacao('todos')" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-slate-300">
                         Ver Todos
                     </button>
@@ -536,259 +536,101 @@
         }
 
         // CONFIGURAÇÕES GLOBAIS
-        const PIN_ADMIN_HASH = ["2026", "7193", "davi71"];
+        // Sem PIN no front e sem pedidos ficticios: acesso so via Firebase Auth
+        // e dados so apos login (regras em firestore.rules).
         let periodoSelecionado = 'mes'; // 'hoje', '7d', 'mes'
         let filtroOperacaoAtual = 'todos';
-
-        // DADOS MOCK / BASE DE PEDIDOS
-        const PEDIDOS_PADRAO = [
-            {
-                id: "FUT-1045",
-                cliente: "Rodrigo Almeida",
-                whatsapp: "5571999881122",
-                cpf: "045.892.115-08",
-                data: "2026-11-19 10:14",
-                periodo: "hoje",
-                item: "Camisa Bahia Titular 24/25",
-                tamanho: "G",
-                personalizado: true,
-                estampa: { nome: "CAULY", numero: "8", patch: "Brasileirão 2026" },
-                valor: 179.90,
-                cmv: 75.00,
-                taxas: 4.50,
-                pagamento: "Pix",
-                status: "Pago (Aguardando Separação)",
-                tipo_op: "pago_separacao",
-                canal: "WhatsApp",
-                socio: "Davi",
-                cupom: "DAVI10"
-            },
-            {
-                id: "FUT-1044",
-                cliente: "Marcos Vinicius",
-                whatsapp: "5571988776655",
-                cpf: "332.114.998-45",
-                data: "2026-11-19 09:30",
-                periodo: "hoje",
-                item: "Camisa Real Madrid Home 24/25",
-                tamanho: "M",
-                personalizado: true,
-                estampa: { nome: "VINI JR", numero: "7", patch: "Champions 15" },
-                valor: 189.90,
-                cmv: 80.00,
-                taxas: 4.80,
-                pagamento: "Pix",
-                status: "Fila de Personalização (Silk)",
-                tipo_op: "personalizacao",
-                canal: "Instagram",
-                socio: "Ruan",
-                cupom: "RUAN10"
-            },
-            {
-                id: "FUT-1043",
-                cliente: "Gabriel Sampaio",
-                whatsapp: "5511977665544",
-                cpf: "441.229.871-33",
-                data: "2026-11-18 16:40",
-                periodo: "7d",
-                item: "Camisa Man City Home 24/25",
-                tamanho: "G",
-                personalizado: false,
-                estampa: null,
-                valor: 159.90,
-                cmv: 70.00,
-                taxas: 7.20,
-                pagamento: "Cartão",
-                status: "Aguardando Fornecedor",
-                tipo_op: "encomenda",
-                canal: "Site",
-                socio: "Guilherme",
-                cupom: "GUILHERME10"
-            },
-            {
-                id: "FUT-1042",
-                cliente: "Felipe Santana",
-                whatsapp: "5571981234455",
-                cpf: "554.887.321-00",
-                data: "2026-11-17 14:10",
-                periodo: "7d",
-                item: "Camisa Flamengo Rubro-Negra 24/25",
-                tamanho: "M",
-                personalizado: true,
-                estampa: { nome: "ARRASCAETA", numero: "14", patch: "Libertadores" },
-                valor: 179.90,
-                cmv: 75.00,
-                taxas: 4.50,
-                pagamento: "Pix",
-                status: "Fila de Personalização (Silk)",
-                tipo_op: "personalizacao",
-                canal: "WhatsApp",
-                socio: "Davi",
-                cupom: "DAVI10"
-            },
-            {
-                id: "FUT-1041",
-                cliente: "Lucas Nogueira",
-                whatsapp: "5521998877112",
-                cpf: "998.441.230-11",
-                data: "2026-11-15 11:05",
-                periodo: "7d",
-                item: "Regata NBA Lakers #23 LeBron",
-                tamanho: "GG",
-                personalizado: false,
-                estampa: null,
-                valor: 159.90,
-                cmv: 70.00,
-                taxas: 7.50,
-                pagamento: "Cartão",
-                status: "Troca Solicitada (Tamanho)",
-                tipo_op: "troca",
-                canal: "TikTok",
-                socio: "Ruan",
-                cupom: "RUAN10"
-            },
-            {
-                id: "FUT-1040",
-                cliente: "Bruno Cavalcante",
-                whatsapp: "5571991122334",
-                cpf: "112.556.774-99",
-                data: "2026-11-10 18:22",
-                periodo: "mes",
-                item: "Camisa Barcelona Retrô 1999",
-                tamanho: "M",
-                personalizado: true,
-                estampa: { nome: "RIVALDO", numero: "10", patch: "Centenário" },
-                valor: 199.90,
-                cmv: 85.00,
-                taxas: 5.00,
-                pagamento: "Pix",
-                status: "Entregue ao Cliente",
-                tipo_op: "concluido",
-                canal: "Site",
-                socio: "Guilherme",
-                cupom: "GUILHERME10"
-            },
-            {
-                id: "FUT-1039",
-                cliente: "Tiago Cerqueira",
-                whatsapp: "5571987654321",
-                cpf: "778.334.991-02",
-                data: "2026-11-08 13:15",
-                periodo: "mes",
-                item: "Camisa Seleção Brasileira 2026",
-                tamanho: "G",
-                personalizado: true,
-                estampa: { nome: "RODRYGO", numero: "10", patch: "Copa América" },
-                valor: 189.90,
-                cmv: 80.00,
-                taxas: 4.80,
-                pagamento: "Pix",
-                status: "Entregue ao Cliente",
-                tipo_op: "concluido",
-                canal: "WhatsApp",
-                socio: "Davi",
-                cupom: "DAVI10"
-            },
-            {
-                id: "FUT-1038",
-                cliente: "André Lima",
-                whatsapp: "5571994433221",
-                cpf: "665.221.009-88",
-                data: "2026-11-04 15:50",
-                periodo: "mes",
-                item: "Camisa Vitória Rubro-Negra 24/25",
-                tamanho: "G",
-                personalizado: false,
-                estampa: null,
-                valor: 149.90,
-                cmv: 65.00,
-                taxas: 6.80,
-                pagamento: "Cartão",
-                status: "Entregue ao Cliente",
-                tipo_op: "concluido",
-                canal: "Instagram",
-                socio: "Davi",
-                cupom: "DAVI10"
-            }
-        ];
-
         let pedidos = [];
         let chartVendasDiaInstance = null;
         let chartPagamentosInstance = null;
         let chartTamanhosInstance = null;
 
-        // INICIALIZAÇÃO
+        // INICIALIZAÇÃO / AUTENTICAÇÃO (Firebase Auth e-mail/senha)
+        let cancelarEscutaPedidos = null;
+
         window.addEventListener('DOMContentLoaded', () => {
             lucide.createIcons();
-            const salvo = localStorage.getItem("futstore_painel_auth");
-            if (salvo === "true") {
-                liberarAcesso();
+            // Limpa residuos do acesso antigo (flag fixa e cache local de pedidos)
+            localStorage.removeItem("futstore_painel_auth");
+            localStorage.removeItem("futstore_pedidos_admin");
+            if (!window.futstoreAuth) {
+                mostrarErroLogin("Login indisponível no momento. Tente recarregar a página.");
+                return;
             }
+            window.futstoreAuth.onAuthStateChanged(user => {
+                if (user) {
+                    liberarAcesso();
+                } else {
+                    bloquearAcesso();
+                }
+            });
         });
 
-        function verificarPin() {
-            const input = document.getElementById("input-pin").value.trim();
-            if (PIN_ADMIN_HASH.includes(input)) {
-                localStorage.setItem("futstore_painel_auth", "true");
-                liberarAcesso();
-            } else {
-                document.getElementById("pin-erro").classList.remove("hidden");
-                document.getElementById("input-pin").value = "";
+        function mostrarErroLogin(msg) {
+            const el = document.getElementById("login-erro");
+            el.textContent = msg;
+            el.classList.remove("hidden");
+        }
+
+        async function fazerLogin() {
+            const email = document.getElementById("input-email").value.trim();
+            const senha = document.getElementById("input-senha").value;
+            const btn = document.getElementById("btn-login");
+            document.getElementById("login-erro").classList.add("hidden");
+            btn.disabled = true;
+            btn.textContent = "Entrando...";
+            try {
+                await window.futstoreAuth.signInWithEmailAndPassword(email, senha);
+                document.getElementById("input-senha").value = "";
+            } catch (err) {
+                const msgs = {
+                    "auth/invalid-credential": "E-mail ou senha incorretos.",
+                    "auth/user-not-found": "E-mail ou senha incorretos.",
+                    "auth/wrong-password": "E-mail ou senha incorretos.",
+                    "auth/too-many-requests": "Muitas tentativas. Aguarde alguns minutos e tente de novo.",
+                    "auth/operation-not-allowed": "Login ainda não ativado no Firebase. Avise o Davi (ver docs/SEGURANCA-PAINEL.md).",
+                    "auth/network-request-failed": "Sem conexão. Verifique a internet e tente de novo."
+                };
+                mostrarErroLogin(msgs[err.code] || "Não foi possível entrar. Tente novamente.");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Entrar no Painel";
             }
         }
 
-        function sairPainel() {
-            localStorage.removeItem("futstore_painel_auth");
-            location.reload();
+        async function sairPainel() {
+            if (cancelarEscutaPedidos) { cancelarEscutaPedidos(); cancelarEscutaPedidos = null; }
+            pedidos = [];
+            localStorage.removeItem("futstore_pedidos_admin");
+            try { await window.futstoreAuth.signOut(); } catch (e) { /* sessao ja encerrada */ }
+            bloquearAcesso();
+        }
+
+        function bloquearAcesso() {
+            document.getElementById("login-screen").classList.remove("hidden");
+            document.getElementById("painel-content").classList.add("hidden");
         }
 
         function liberarAcesso() {
-            document.getElementById("pin-screen").classList.add("hidden");
+            document.getElementById("login-screen").classList.add("hidden");
             document.getElementById("painel-content").classList.remove("hidden");
             carregarPedidos();
             renderizarTodoPainel();
         }
 
         function carregarPedidos() {
-            const local = localStorage.getItem("futstore_pedidos_admin");
-            if (local) {
-                try {
-                    pedidos = JSON.parse(local);
-                } catch(e) {
-                    pedidos = [...PEDIDOS_PADRAO];
-                }
-            } else {
-                pedidos = [...PEDIDOS_PADRAO];
-            }
-
-            // Sincronização em tempo real do Cloud Firestore
-            if (window.futstoreDb) {
-                window.futstoreDb.collection("futstore_pedidos").onSnapshot(snapshot => {
-                    const pedidosNuvem = [];
-                    snapshot.forEach(doc => pedidosNuvem.push(doc.data()));
-                    if (pedidosNuvem.length > 0) {
-                        // Mescla garantindo que pedidos da nuvem fiquem no topo
-                        const idsNuvem = new Set(pedidosNuvem.map(p => p.id));
-                        const padraoRestantes = PEDIDOS_PADRAO.filter(p => !idsNuvem.has(p.id));
-                        pedidos = [...pedidosNuvem, ...padraoRestantes];
-                        salvarPedidos();
-                        renderizarTodoPainel();
-                    }
-                }, err => {
-                    console.warn("⚠️ [Firebase] Carregando do cache local:", err);
-                });
-            }
-        }
-
-        function salvarPedidos() {
-            localStorage.setItem("futstore_pedidos_admin", JSON.stringify(pedidos));
-        }
-
-        function carregarDadosExemplo() {
-            pedidos = [...PEDIDOS_PADRAO];
-            salvarPedidos();
-            renderizarTodoPainel();
-            alert("Pedidos de teste recarregados com sucesso!");
+            // So apos login: sem leitura anonima da colecao e sem cache local/mock.
+            if (cancelarEscutaPedidos) cancelarEscutaPedidos();
+            cancelarEscutaPedidos = window.futstoreDb.collection("futstore_pedidos").onSnapshot(snapshot => {
+                pedidos = [];
+                snapshot.forEach(doc => pedidos.push(doc.data()));
+                renderizarTodoPainel();
+            }, err => {
+                console.warn("[Firebase] Sem acesso aos pedidos:", err && err.code);
+                pedidos = [];
+                renderizarTodoPainel();
+                alert("Logado, mas sem permissão para ler os pedidos. Confira as regras do Firestore e a lista de sócios (docs/SEGURANCA-PAINEL.md).");
+            });
         }
 
         // CONTROLE DE PERÍODO (Hoje, 7 Dias, Este Mês)
@@ -895,7 +737,7 @@
                 const tr = document.createElement("tr");
                 tr.className = "hover:bg-white/[0.02] transition-colors";
 
-                let statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-300">${p.status}</span>`;
+                let statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-300">${escapeHtml(p.status)}</span>`;
                 if (p.tipo_op === 'pago_separacao') statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Pago (Separar)</span>`;
                 if (p.tipo_op === 'personalizacao') statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/10 text-purple-400 border border-purple-500/20">Fila Silk</span>`;
                 if (p.tipo_op === 'encomenda') statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20">Aguard. Fornecedor</span>`;
@@ -904,29 +746,29 @@
 
                 const estampaInfo = p.personalizado ? `
                     <div class="text-[11px] font-mono text-purple-300">
-                        <strong>Nome:</strong> ${p.estampa.nome} | <strong>Nº:</strong> ${p.estampa.numero}
-                        <br><span class="text-[10px] text-slate-400">${p.estampa.patch}</span>
+                        <strong>Nome:</strong> ${escapeHtml(p.estampa.nome)} | <strong>Nº:</strong> ${escapeHtml(p.estampa.numero)}
+                        <br><span class="text-[10px] text-slate-400">${escapeHtml(p.estampa.patch)}</span>
                     </div>
                 ` : `<span class="text-slate-500 italic text-[11px]">Sem silk (lisa)</span>`;
 
                 tr.innerHTML = `
-                    <td class="py-3 px-3 font-mono font-bold text-white">${p.id}</td>
+                    <td class="py-3 px-3 font-mono font-bold text-white">${escapeHtml(p.id)}</td>
                     <td class="py-3 px-3">
-                        <div class="font-bold text-white">${p.cliente}</div>
-                        <div class="text-[10px] text-slate-400 font-mono">${p.cpf || 'CPF ñ informado'}</div>
+                        <div class="font-bold text-white">${escapeHtml(p.cliente || "Cliente (dados no WhatsApp)")}</div>
+                        <div class="text-[10px] text-slate-400 font-mono">${escapeHtml(p.id || '')}</div>
                     </td>
                     <td class="py-3 px-3">
-                        <div class="text-white">${p.item}</div>
-                        <span class="px-1.5 py-0.5 bg-white/10 rounded font-mono text-[10px] font-bold">Tam: ${p.tamanho}</span>
+                        <div class="text-white">${escapeHtml(p.item)}</div>
+                        <span class="px-1.5 py-0.5 bg-white/10 rounded font-mono text-[10px] font-bold">Tam: ${escapeHtml(p.tamanho)}</span>
                     </td>
                     <td class="py-3 px-3">${estampaInfo}</td>
                     <td class="py-3 px-3 font-mono">
                         <strong class="text-white">R$ ${p.valor.toFixed(2).replace('.', ',')}</strong>
-                        <div class="text-[10px] text-slate-400">${p.pagamento}</div>
+                        <div class="text-[10px] text-slate-400">${escapeHtml(p.pagamento)}</div>
                     </td>
                     <td class="py-3 px-3">
-                        <div class="text-white font-semibold">${p.canal}</div>
-                        <span class="text-[10px] text-emerald-400 font-mono">${p.socio} (${p.cupom})</span>
+                        <div class="text-white font-semibold">${escapeHtml(p.canal)}</div>
+                        <span class="text-[10px] text-emerald-400 font-mono">${escapeHtml(p.socio)} (${escapeHtml(p.cupom)})</span>
                     </td>
                     <td class="py-3 px-3">${statusBadge}</td>
                     <td class="py-3 px-3 text-right">
@@ -1172,8 +1014,8 @@
 
             const achados = pedidos.filter(p => {
                 const idMatch = p.id.toLowerCase().includes(query);
-                const nomeMatch = p.cliente.toLowerCase().includes(query);
-                const cpfMatch = p.cpf && p.cpf.toLowerCase().includes(query);
+                const nomeMatch = (p.cliente || "").toLowerCase().includes(query) || (p.item || "").toLowerCase().includes(query) || (p.socio || "").toLowerCase().includes(query);
+                const cpfMatch = false; // CPF nao e mais gravado no pedido
                 const whatsMatch = p.whatsapp && p.whatsapp.includes(query);
                 return idMatch || nomeMatch || cpfMatch || whatsMatch;
             });
@@ -1190,18 +1032,18 @@
                 </div>
                 <div class="space-y-2">
                     ${achados.map(p => {
-                        const msgWhats = encodeURIComponent(`Olá, ${p.cliente}! Aqui é o Davi da FutStore sobre seu pedido ${p.id} (${p.item}). Como posso te ajudar hoje?`);
-                        const linkWhats = `https://wa.me/${p.whatsapp}?text=${msgWhats}`;
+                        const msgWhats = encodeURIComponent(`Olá! Aqui é o Davi da FutStore sobre seu pedido ${p.id} (${p.item}). Como posso te ajudar hoje?`);
+                        const linkWhats = p.whatsapp ? `https://wa.me/${String(p.whatsapp).replace(/\D/g, "")}?text=${msgWhats}` : "#";
                         return `
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-black/40 border border-white/10 hover:border-emerald-500/40">
                                 <div>
                                     <div class="flex items-center gap-2">
-                                        <span class="font-mono font-bold text-emerald-400 text-xs">${p.id}</span>
-                                        <span class="text-white font-bold text-xs">${p.cliente}</span>
-                                        <span class="text-[10px] text-slate-400 font-mono">${p.cpf || ''}</span>
+                                        <span class="font-mono font-bold text-emerald-400 text-xs">${escapeHtml(p.id)}</span>
+                                        <span class="text-white font-bold text-xs">${escapeHtml(p.cliente || "Cliente (dados no WhatsApp)")}</span>
+                                        
                                     </div>
                                     <div class="text-[11px] text-slate-300 mt-0.5">
-                                        ${p.item} (Tam: ${p.tamanho}) • <strong>R$ ${p.valor.toFixed(2).replace('.', ',')}</strong> • <span class="text-emerald-400">${p.status}</span>
+                                        ${escapeHtml(p.item)} (Tam: ${escapeHtml(p.tamanho)}) • <strong>R$ ${p.valor.toFixed(2).replace('.', ',')}</strong> • <span class="text-emerald-400">${escapeHtml(p.status)}</span>
                                     </div>
                                 </div>
                                 <div class="flex items-center gap-2">
@@ -1236,38 +1078,38 @@
             const estampaTxt = p.personalizado ? `
                 <div class="p-3 rounded-lg bg-purple-500/10 border border-purple-500/20 text-purple-200">
                     <div class="font-bold mb-1">Personalização Solicitada (Silk):</div>
-                    <div>Nome nas Costas: <strong>${p.estampa.nome}</strong></div>
-                    <div>Número: <strong>${p.estampa.numero}</strong></div>
-                    <div>Patch: <strong>${p.estampa.patch}</strong></div>
+                    <div>Nome nas Costas: <strong>${escapeHtml(p.estampa.nome)}</strong></div>
+                    <div>Número: <strong>${escapeHtml(p.estampa.numero)}</strong></div>
+                    <div>Patch: <strong>${escapeHtml(p.estampa.patch)}</strong></div>
                 </div>
             ` : `<div class="p-2.5 rounded-lg bg-white/5 text-slate-400">Camisa sem personalização (lisa).</div>`;
 
             conteudo.innerHTML = `
                 <div class="grid grid-cols-2 gap-2 p-3 rounded-lg bg-black/40 border border-white/5">
-                    <div><span class="text-slate-400 block">Cliente:</span><strong class="text-white">${p.cliente}</strong></div>
-                    <div><span class="text-slate-400 block">WhatsApp:</span><strong class="text-emerald-400">${p.whatsapp}</strong></div>
-                    <div><span class="text-slate-400 block">CPF:</span><strong class="text-white font-mono">${p.cpf || 'Não informado'}</strong></div>
-                    <div><span class="text-slate-400 block">Data/Hora:</span><strong class="text-white">${p.data}</strong></div>
+                    <div><span class="text-slate-400 block">Cliente:</span><strong class="text-white">${escapeHtml(p.cliente || "Dados no WhatsApp da loja")}</strong></div>
+                    <div><span class="text-slate-400 block">WhatsApp:</span><strong class="text-emerald-400">${escapeHtml(p.whatsapp || "Não salvo no site")}</strong></div>
+                    <div><span class="text-slate-400 block">Pedido:</span><strong class="text-white font-mono">${escapeHtml(p.id)}</strong></div>
+                    <div><span class="text-slate-400 block">Data/Hora:</span><strong class="text-white">${escapeHtml(p.data)}</strong></div>
                 </div>
 
                 <div class="p-3 rounded-lg bg-black/40 border border-white/5 space-y-1">
-                    <div class="text-white font-bold">${p.item}</div>
-                    <div class="text-slate-300">Tamanho Selecionado: <strong>${p.tamanho}</strong></div>
-                    <div class="text-slate-300">Valor Total: <strong class="text-emerald-400">R$ ${p.valor.toFixed(2).replace('.', ',')}</strong> via ${p.pagamento}</div>
-                    <div class="text-slate-400 text-[11px]">Canal: ${p.canal} | Cupom / Sócio: ${p.socio} (${p.cupom})</div>
+                    <div class="text-white font-bold">${escapeHtml(p.item)}</div>
+                    <div class="text-slate-300">Tamanho Selecionado: <strong>${escapeHtml(p.tamanho)}</strong></div>
+                    <div class="text-slate-300">Valor Total: <strong class="text-emerald-400">R$ ${p.valor.toFixed(2).replace('.', ',')}</strong> via ${escapeHtml(p.pagamento)}</div>
+                    <div class="text-slate-400 text-[11px]">Canal: ${escapeHtml(p.canal)} | Cupom / Sócio: ${escapeHtml(p.socio)} (${escapeHtml(p.cupom)})</div>
                 </div>
 
                 ${estampaTxt}
 
                 <div class="p-3 rounded-lg bg-white/5 border border-white/5 flex items-center justify-between">
                     <span class="text-slate-300">Status Operacional:</span>
-                    <span class="font-bold text-emerald-400">${p.status}</span>
+                    <span class="font-bold text-emerald-400">${escapeHtml(p.status)}</span>
                 </div>
             `;
 
-            const msgWhats = encodeURIComponent(`Olá, ${p.cliente}! Aqui é a equipe da FutStore. Seu pedido ${p.id} (${p.item}) está sendo processado com carinho!`);
+            const msgWhats = encodeURIComponent(`Olá! Aqui é a equipe da FutStore. Seu pedido ${p.id} (${p.item}) está sendo processado com carinho!`);
             const btnWhats = document.getElementById("modal-btn-whatsapp");
-            btnWhats.onclick = () => window.open(`https://wa.me/${p.whatsapp}?text=${msgWhats}`, '_blank');
+            btnWhats.onclick = () => { if (p.whatsapp) { window.open(`https://wa.me/${String(p.whatsapp).replace(/\D/g, '')}?text=${msgWhats}`, '_blank'); } else { alert('Dados do cliente estão na conversa do WhatsApp da loja (não são salvos no site).'); } };
 
             document.getElementById("modal-pedido-detalhe").classList.remove("hidden");
             lucide.createIcons();
