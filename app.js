@@ -74,6 +74,102 @@ async function compartilharProduto(id){
     }
 }
 
+
+// FICHA DO TORCEDOR (Lote B): localStorage apenas, sem backend e sem dado sensivel.
+// So sai do aparelho se o cliente enviar no WhatsApp ou fechar pedido.
+const FICHA_KEY = "futstore_ficha_torcedor";
+function limparCampoFicha(v, max){ return String(v||"").replace(/[\u0000-\u001f<>]/g," ").trim().slice(0, max||60); }
+function lerFichaTorcedor(){
+    try { const f = JSON.parse(localStorage.getItem(FICHA_KEY)||"null"); return (f && typeof f==="object") ? f : null; }
+    catch(e){ return null; }
+}
+function coletarFichaTorcedor(){
+    return {
+        time: limparCampoFicha(document.getElementById("ficha-time")?.value, 40),
+        tamanho: limparCampoFicha(document.getElementById("ficha-tamanho")?.value, 4),
+        versao: limparCampoFicha(document.getElementById("ficha-versao")?.value, 12),
+        rival: limparCampoFicha(document.getElementById("ficha-rival")?.value, 40),
+        local: limparCampoFicha(document.getElementById("ficha-local")?.value, 60),
+        interesses: [...document.querySelectorAll('input[name="ficha-interesse"]:checked')].map(i=>i.value),
+        consentimentoAlerta: !!document.getElementById("ficha-consentimento")?.checked,
+        atualizadoEm: new Date().toISOString()
+    };
+}
+function statusFicha(msg){ const el=document.getElementById("ficha-status"); if(el) el.textContent=msg; }
+function aplicarTamanhoFicha(tam){
+    const tamanhos=["P","M","G","GG","EGG"]; const idx=tamanhos.indexOf(tam); if(idx<0) return;
+    const ruler=document.getElementById("nix-ruler");
+    if(ruler){ ruler.value=idx; ruler.dispatchEvent(new Event("input",{bubbles:true})); }
+    window.futstoreTamanhoRuler=tam;
+}
+function carregarFichaTorcedor(){
+    const f=lerFichaTorcedor(); if(!f) return;
+    const set=(id,v)=>{ const el=document.getElementById(id); if(el&&v) el.value=v; };
+    set("ficha-time",f.time); set("ficha-tamanho",f.tamanho); set("ficha-versao",f.versao);
+    set("ficha-rival",f.rival); set("ficha-local",f.local);
+    document.querySelectorAll('input[name="ficha-interesse"]').forEach(i=>{ i.checked=(f.interesses||[]).includes(i.value); });
+    const c=document.getElementById("ficha-consentimento"); if(c) c.checked=!!f.consentimentoAlerta;
+    aplicarTamanhoFicha(f.tamanho);
+    statusFicha("Ficha carregada deste aparelho. Tu pode editar, enviar no WhatsApp ou apagar quando quiser.");
+}
+function salvarFichaTorcedor(){
+    const f=coletarFichaTorcedor();
+    if(!f.time && !f.tamanho){ statusFicha("Escolhe pelo menos teu time ou teu tamanho pra salvar a ficha."); return null; }
+    try { localStorage.setItem(FICHA_KEY, JSON.stringify(f)); } catch(e){ statusFicha("Não consegui salvar neste navegador."); return null; }
+    aplicarTamanhoFicha(f.tamanho);
+    trackFutstore("ficha_salva",{tem_time:!!f.time,tem_tamanho:!!f.tamanho,interesses:f.interesses.join(",")||"nenhum",consentimento_alerta:f.consentimentoAlerta});
+    statusFicha(f.consentimentoAlerta && f.interesses.length
+        ? "Ficha salva neste aparelho. Pra ativar o alerta, toca em “Enviar ficha e ativar alerta” e manda a mensagem no WhatsApp."
+        : "Ficha salva neste aparelho. Sem consentimento/interesse marcado, nenhum alerta é ativado.");
+    return f;
+}
+function apagarFichaTorcedor(){
+    try { localStorage.removeItem(FICHA_KEY); } catch(e){}
+    ["ficha-time","ficha-tamanho","ficha-versao","ficha-rival","ficha-local"].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=""; });
+    document.querySelectorAll('input[name="ficha-interesse"]').forEach(i=>{ i.checked=false; });
+    const c=document.getElementById("ficha-consentimento"); if(c) c.checked=false;
+    trackFutstore("ficha_apagada",{});
+    statusFicha("Ficha apagada deste aparelho. Se tu já tinha ativado alerta no WhatsApp, responde SAIR na conversa pra cancelar lá também.");
+}
+function fichaTexto(f){
+    f=f||lerFichaTorcedor(); if(!f) return "";
+    const linhas=[];
+    if(f.time) linhas.push("Time: "+f.time);
+    if(f.tamanho) linhas.push("Tamanho: "+f.tamanho);
+    if(f.versao) linhas.push("Versão: "+f.versao);
+    if(f.rival) linhas.push("Rival proibido: "+f.rival);
+    if(f.local) linhas.push("Bairro/cidade: "+f.local);
+    if(f.interesses&&f.interesses.length) linhas.push("Alertas: "+f.interesses.join(", "));
+    return linhas.length ? "Ficha do torcedor:\n"+linhas.map(l=>"• "+l).join("\n") : "";
+}
+function enviarFichaWhatsApp(){
+    const f=salvarFichaTorcedor(); if(!f) return;
+    if(!f.consentimentoAlerta || !f.interesses.length){
+        statusFicha("Pra ativar alerta, marca pelo menos um tipo de alerta e o consentimento. Sem isso, a ficha fica só neste aparelho.");
+        return;
+    }
+    const msg="Olá! Quero ativar alerta da FutStore.\n\n"+fichaTexto(f)+"\n\nAutorizo aviso manual no WhatsApp só sobre esses alertas. Sei que posso cancelar respondendo SAIR.\nOrigem: "+origemTexto();
+    trackFutstore("alerta_optin",{interesses:f.interesses.join(","),tem_time:!!f.time,tem_tamanho:!!f.tamanho});
+    trackFutstore("cta_whatsapp",{contexto:"ficha_alerta"});
+    window.open("https://wa.me/5571996815876?text="+encodeURIComponent(msg),"_blank");
+}
+
+// OFICIAL EM PROMOCAO (afiliado): DESLIGADO ate existir item real conferido.
+// Preencher somente com link afiliado confirmado do Davi, preco e data de conferencia.
+// Formato: {nome, loja, preco:"R$ 000,00", link:"https://...", conferidoEm:"22/12/2026"}
+const OFERTAS_AFILIADAS = [];
+function renderizarOfertasAfiliadas(){
+    const sec=document.getElementById("oficial-promocao"); const grid=document.getElementById("grid-afiliados");
+    if(!sec||!grid) return;
+    const validas=OFERTAS_AFILIADAS.filter(o=>o&&o.nome&&o.loja&&o.preco&&o.conferidoEm&&/^https:\/\//.test(o.link||""));
+    if(!validas.length){ sec.hidden=true; grid.innerHTML=""; return; }
+    sec.hidden=false;
+    grid.innerHTML=validas.map(o=>{
+        const nome=limparCampoFicha(o.nome,90), loja=limparCampoFicha(o.loja,50), preco=limparCampoFicha(o.preco,30), data=limparCampoFicha(o.conferidoEm,20);
+        return `<div class="nix-b"><h3>${nome}</h3><p><strong style="color:#fff">${preco}</strong> na ${loja}<br>Publicidade (link de afiliado) · preço conferido em ${data}, pode mudar.</p><p style="margin-top:12px"><a href="${o.link}" target="_blank" rel="sponsored noopener" onclick="trackFutstore('clique_afiliado',{loja:'${loja}'})" style="color:var(--nix-grn);font-weight:900;text-decoration:underline">Ver na loja parceira</a></p></div>`;
+    }).join("");
+}
+
 // INICIALIZAÇÃO
 document.addEventListener("DOMContentLoaded", () => {
     capturarOrigem();
@@ -88,6 +184,8 @@ document.addEventListener("DOMContentLoaded", () => {
         } catch(_){}
     });
     carregarProdutos();
+    carregarFichaTorcedor();
+    renderizarOfertasAfiliadas();
     carregarCarrinhoStorage();
     atualizarBadgeCarrinho();
     lucide.createIcons();
@@ -642,6 +740,7 @@ function iniciarCheckoutDireto(modo) {
             resumo += `🎟️ *Cupom Aplicado:* ${cupomAplicado.codigo} (${cupomAplicado.socio})\n`;
         }
         resumo += `💰 *Total com Desconto Pix:* R$ ${totalPix.toFixed(2).replace('.', ',')}\n\n`;
+        const ft = fichaTexto(); if (ft) resumo += ft + "\n\n";
         resumo += `Origem: ${origemTexto()}\n\n`;
         resumo += `Gostaria de informar meus dados de entrega e tirar dúvidas de medidas!`;
         trackFutstore("cta_whatsapp",{contexto:"carrinho",valor:totalPix,qtd_itens:carrinho.length});
@@ -762,7 +861,7 @@ function salvarNovoPedidoNoPainel(pedido) {
 
 function enviarComprovanteZap() {
     if (!pedidoAtualGerado) return;
-    const msg = `Olá, Davi/Ruan/Guilherme! Acabei de realizar o pagamento Pix do pedido #${pedidoAtualGerado.id} no valor de R$ ${pedidoAtualGerado.valor.toFixed(2).replace('.', ',')}!\n\nCliente: ${pedidoAtualGerado.cliente}\nWhatsApp: ${pedidoAtualGerado.whatsapp}\nEndereço: ${pedidoAtualGerado.endereco} (CEP: ${pedidoAtualGerado.cep})\nOrigem: ${origemTexto()}\n\nSegue o comprovante em anexo!`;
+    const msg = `Olá, Davi/Ruan/Guilherme! Acabei de realizar o pagamento Pix do pedido #${pedidoAtualGerado.id} no valor de R$ ${pedidoAtualGerado.valor.toFixed(2).replace('.', ',')}!\n\nCliente: ${pedidoAtualGerado.cliente}\nWhatsApp: ${pedidoAtualGerado.whatsapp}\nEndereço: ${pedidoAtualGerado.endereco} (CEP: ${pedidoAtualGerado.cep})\n${fichaTexto() ? fichaTexto()+"\n" : ""}Origem: ${origemTexto()}\n\nSegue o comprovante em anexo!`;
     trackFutstore("cta_whatsapp",{contexto:"comprovante_pix",valor:pedidoAtualGerado.valor});
     window.open(`https://wa.me/5571996815876?text=${encodeURIComponent(msg)}`, '_blank');
 }
@@ -792,6 +891,7 @@ function comprarViaWhatsAppDireto() {
         msg += `• Personalização Silk: ${nome} #${num} (${patch})\n`;
     }
 
+    const ft = fichaTexto(); if (ft) msg += "\n" + ft + "\n";
     msg += `\nOrigem: ${origemTexto()}\nLink: ${linkProduto(produtoSelecionado)}\n\nPode me passar o prazo para o meu CEP?`;
     trackFutstore("cta_whatsapp",{contexto:"produto",produto_id:produtoSelecionado.id,produto_nome:produtoSelecionado.nome});
     window.open(`https://wa.me/5571996815876?text=${encodeURIComponent(msg)}`, '_blank');

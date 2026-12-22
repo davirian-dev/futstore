@@ -610,6 +610,62 @@
                 <div class="nix-b"><h3>Prova sem encenação</h3><p>Pedido confirmado recebe status no WhatsApp. Foto ou vídeo de embalagem/postagem só entra aqui com autorização do cliente e sem dado pessoal — nada de depoimento ou número inventado.</p></div>
             </div>
         </section>
+
+        <!-- OFICIAL EM PROMOÇÃO (afiliado): oculta até existir item real conferido com link do Davi -->
+        <section id="oficial-promocao" class="nix-sec" hidden>
+            <h2>Oficial em promoção</h2>
+            <p class="nix-lead">Publicidade: links de afiliado. Preço e disponibilidade são conferidos na data indicada e podem mudar na loja parceira.</p>
+            <div id="grid-afiliados" class="nix-bento"></div>
+        </section>
+
+        <!-- FICHA DO TORCEDOR + ALERTA OPT-IN (Lote B): só navegador, sem backend -->
+        <section id="ficha-torcedor" class="nix-sec">
+            <h2>Ficha do torcedor</h2>
+            <p class="nix-lead">Salva teu time e tamanho neste aparelho pra pedir mais rápido e, se tu autorizar, receber alerta manual da loja no WhatsApp quando chegar reposição ou lançamento do teu time. Sem nome, telefone, documento ou endereço completo aqui.</p>
+            <div class="nix-ruler">
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
+                    <label style="display:block;font-size:13px;font-weight:800;color:#fff">Teu time
+                        <input id="ficha-time" type="text" maxlength="40" list="ficha-times" placeholder="Ex.: Bahia" autocomplete="off" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border-radius:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14);color:#fff;font-size:14px">
+                        <datalist id="ficha-times"><option value="Bahia"></option><option value="Vitória"></option><option value="Flamengo"></option><option value="Brasil"></option><option value="Real Madrid"></option><option value="Barcelona"></option><option value="Manchester City"></option><option value="PSG"></option></datalist>
+                    </label>
+                    <label style="display:block;font-size:13px;font-weight:800;color:#fff">Tamanho
+                        <select id="ficha-tamanho" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border-radius:14px;background:#0b1220;border:1px solid rgba(255,255,255,.14);color:#fff;font-size:14px">
+                            <option value="">Escolher</option><option>P</option><option>M</option><option>G</option><option>GG</option><option>EGG</option>
+                        </select>
+                    </label>
+                    <label style="display:block;font-size:13px;font-weight:800;color:#fff">Versão
+                        <select id="ficha-versao" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border-radius:14px;background:#0b1220;border:1px solid rgba(255,255,255,.14);color:#fff;font-size:14px">
+                            <option value="">Tanto faz</option><option value="torcedor">Torcedor</option><option value="jogador">Jogador (+R$ 20)</option>
+                        </select>
+                    </label>
+                    <label style="display:block;font-size:13px;font-weight:800;color:#fff">Rival proibido <span style="color:#94a3b8;font-weight:600">(opcional)</span>
+                        <input id="ficha-rival" type="text" maxlength="40" placeholder="Time que tu não veste" autocomplete="off" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border-radius:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14);color:#fff;font-size:14px">
+                    </label>
+                    <label style="display:block;font-size:13px;font-weight:800;color:#fff">Bairro/cidade <span style="color:#94a3b8;font-weight:600">(opcional)</span>
+                        <input id="ficha-local" type="text" maxlength="60" placeholder="Ex.: Liberdade, Salvador" autocomplete="off" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border-radius:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14);color:#fff;font-size:14px">
+                    </label>
+                </div>
+                <fieldset style="margin-top:16px;border:0;padding:0">
+                    <legend style="font-size:13px;font-weight:800;color:#fff;margin-bottom:8px">Quero alerta de</legend>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px">
+                        <label style="padding:10px 12px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-size:13px;font-weight:700;color:#e2e8f0"><input type="checkbox" name="ficha-interesse" value="reposição" class="accent-emerald-400"> Reposição</label>
+                        <label style="padding:10px 12px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-size:13px;font-weight:700;color:#e2e8f0"><input type="checkbox" name="ficha-interesse" value="lançamento" class="accent-emerald-400"> Lançamento</label>
+                        <label style="padding:10px 12px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-size:13px;font-weight:700;color:#e2e8f0"><input type="checkbox" name="ficha-interesse" value="retrô" class="accent-emerald-400"> Retrô</label>
+                    </div>
+                </fieldset>
+                <label style="display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:13px;line-height:1.5;color:#cbd5e1">
+                    <input id="ficha-consentimento" type="checkbox" class="accent-emerald-400" style="margin-top:3px">
+                    <span>Autorizo a FutStore a me chamar no WhatsApp <strong style="color:#fff">somente</strong> sobre os alertas que marquei. Sei que o aviso é manual, sem disparo automático prometido, e que posso cancelar respondendo <strong style="color:#fff">SAIR</strong> na conversa.</span>
+                </label>
+                <p style="font-size:12px;line-height:1.6;color:#94a3b8;margin-top:12px">Privacidade: a ficha fica salva só neste navegador. Ela só vai pra loja se tu tocar em enviar no WhatsApp ou fechar um pedido. Tu pode apagar a ficha deste aparelho a qualquer momento no botão abaixo.</p>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px">
+                    <button type="button" onclick="salvarFichaTorcedor()" style="padding:13px 18px;border-radius:16px;background:#10b981;color:#000;font-weight:900;font-size:14px">Salvar neste aparelho</button>
+                    <button type="button" onclick="enviarFichaWhatsApp()" style="padding:13px 18px;border-radius:16px;background:rgba(255,255,255,.1);color:#fff;font-weight:900;font-size:14px;border:1px solid rgba(255,255,255,.16)">Enviar ficha e ativar alerta</button>
+                    <button type="button" onclick="apagarFichaTorcedor()" style="padding:13px 18px;border-radius:16px;background:transparent;color:#fca5a5;font-weight:800;font-size:14px;border:1px solid rgba(248,113,113,.35)">Apagar ficha</button>
+                </div>
+                <div id="ficha-status" aria-live="polite" style="margin-top:14px;font-size:13px;line-height:1.6;color:#a7f3d0"></div>
+            </div>
+        </section>
 </main>
 
     <!-- 3. PÁGINA / MODAL DO PRODUTO (ONDE A VENDA ACONTECE) -->
