@@ -1,4 +1,5 @@
-// FUTSTORE BRASIL - LÓGICA DO FRONTEND DE ALTA CONVERSÃO
+// FUTSTORE BRASIL
+if (typeof window !== "undefined" && !window.lucide) window.lucide = { createIcons() {} };
 
 let catalogo = [];
 let produtoSelecionado = null;
@@ -7,12 +8,10 @@ let tamanhoSelecionado = 'G';
 let carrinho = [];
 let cupomAplicado = null;
 
-const META_FRETE_GRATIS = 299.00;
 const CUPONS_VALIDOS = {
     "DAVI10": { descontoPct: 10, socio: "Davi" },
     "RUAN10": { descontoPct: 10, socio: "Ruan" },
-    "GUILHERME10": { descontoPct: 10, socio: "Guilherme" },
-    "FUT10": { descontoPct: 10, socio: "Geral" }
+    "GUILHERME10": { descontoPct: 10, socio: "Guilherme" }
 };
 
 // INICIALIZAÇÃO
@@ -21,7 +20,6 @@ document.addEventListener("DOMContentLoaded", () => {
     carregarCarrinhoStorage();
     atualizarBadgeCarrinho();
     lucide.createIcons();
-    iniciarProvaSocialAoVivo();
 });
 
 // 1. CARREGAR PRODUTOS DO JSON
@@ -30,7 +28,7 @@ async function carregarProdutos() {
         const res = await fetch("produtos.json");
         catalogo = await res.json();
         renderizarProdutos(catalogo);
-        document.getElementById("contador-produtos-vitrine").innerText = `${catalogo.length} mantos disponíveis para pronta entrega & encomenda`;
+        document.getElementById("contador-produtos-vitrine").innerText = `${catalogo.length} itens no catálogo — disponibilidade a confirmar`;
     } catch (e) {
         console.error("Erro ao carregar catálogo:", e);
         document.getElementById("contador-produtos-vitrine").innerText = "Erro ao carregar catálogo.";
@@ -81,11 +79,10 @@ function renderizarProdutos(lista) {
 
                 <div class="pt-2 border-t border-white/5">
                     <div class="flex items-baseline gap-2">
-                        <span class="text-xs line-through text-slate-500 font-mono">R$ ${p.preco_antigo.toFixed(2).replace('.', ',')}</span>
                         <span class="text-base sm:text-lg font-heading font-black text-emerald-400">R$ ${p.preco.toFixed(2).replace('.', ',')}</span>
                     </div>
                     <div class="text-[11px] text-slate-300 font-medium">
-                        R$ ${precoPix} à vista no <strong class="text-emerald-400">Pix</strong> ou 12x de R$ ${precoParcela}
+                        R$ ${precoPix} à vista no <strong class="text-emerald-400">Pix</strong> (5% OFF)
                     </div>
                 </div>
 
@@ -308,28 +305,21 @@ function atualizarPrecoModal() {
     if (selectPatch && selectPatch.value !== 'sem_patch') base += 15.00;
 
     document.getElementById("modal-prod-preco").innerText = `R$ ${base.toFixed(2).replace('.', ',')}`;
-    document.getElementById("modal-prod-preco-antigo").innerText = `R$ ${(base * 1.9).toFixed(2).replace('.', ',')}`;
+    document.getElementById("modal-prod-preco-antigo").innerText = "";
 }
 
-// CÁLCULO DE FRETE RÁPIDO
+// FRETE: sem consulta a transportadora no site; valor/prazo confirmados no WhatsApp.
 function calcularFreteRapido() {
     const cep = document.getElementById("input-calc-cep").value.replace(/\D/g, '');
     const resDiv = document.getElementById("resultado-frete-rapido");
-
+    resDiv.classList.remove("hidden");
     if (cep.length !== 8) {
-        resDiv.classList.remove("hidden");
         resDiv.className = "text-[11px] p-2 rounded-lg bg-red-500/10 text-red-400 border border-red-500/20";
         resDiv.innerText = "Digite um CEP válido com 8 dígitos.";
         return;
     }
-
-    resDiv.classList.remove("hidden");
     resDiv.className = "text-[11px] p-2.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 space-y-1";
-    resDiv.innerHTML = `
-        <div class="font-bold">✓ Opções de Entrega para o CEP ${cep.slice(0,5)}-${cep.slice(5)}:</div>
-        <div>• <strong>SEDEX / Envio Expresso:</strong> 2 a 5 dias úteis (R$ 18,90)</div>
-        <div>• <strong>PAC Econômico:</strong> 6 a 10 dias úteis (<span class="text-white font-bold">Grátis acima de R$ 299</span>)</div>
-    `;
+    resDiv.innerHTML = `Frete para o CEP ${cep.slice(0,5)}-${cep.slice(5)} é confirmado no WhatsApp antes do pagamento (não está incluso no total do site). <a class="underline font-bold" target="_blank" href="https://wa.me/5571996815876?text=${encodeURIComponent('Olá! Qual o frete e prazo para o CEP ' + cep + '?')}">Perguntar agora</a>`;
 }
 
 // 7. CARRINHO DE COMPRAS
@@ -400,7 +390,7 @@ function adicionarAoCarrinhoModal() {
                 'brasileirao': 'Patch Brasileirão',
                 'copa_mundo': 'Patch Copa do Mundo'
             };
-            patchTxt = patchesNomes[patchVal] || 'Patch Oficial';
+            patchTxt = patchesNomes[patchVal] || 'Patch de manga';
         }
 
         estampaObj = { nome, numero, patch: patchTxt };
@@ -506,19 +496,7 @@ function atualizarTotaisCarrinho(subtotal) {
     document.getElementById("carrinho-desconto").innerText = `- R$ ${(desconto + descontoPixExtra).toFixed(2).replace('.', ',')}`;
     document.getElementById("carrinho-total").innerText = `R$ ${totalFinalPix.toFixed(2).replace('.', ',')}`;
 
-    // Barra de Frete Grátis
-    const falta = META_FRETE_GRATIS - subtotal;
-    const barra = document.getElementById("barra-progresso-frete");
-    const txt = document.getElementById("txt-progresso-frete");
-
-    if (falta <= 0 && subtotal > 0) {
-        barra.style.width = "100%";
-        txt.innerHTML = "🎉 <strong class='text-emerald-400'>Parabéns! Você ganhou Frete Grátis!</strong>";
-    } else {
-        const pct = Math.min(100, Math.round((subtotal / META_FRETE_GRATIS) * 100));
-        barra.style.width = `${pct}%`;
-        txt.innerHTML = `Falta <strong class="text-emerald-400">R$ ${Math.max(0, falta).toFixed(2).replace('.', ',')}</strong> para Frete Grátis!`;
-    }
+    const barra=document.getElementById("barra-progresso-frete"); const txt=document.getElementById("txt-progresso-frete"); if(barra)barra.style.width="0%"; if(txt)txt.innerHTML="Frete não incluso — confirmar no WhatsApp antes de pagar";
 }
 
 // 8. CUPONS DE DESCONTO DOS SÓCIOS
@@ -536,7 +514,7 @@ function aplicarCupomCarrinho() {
         cupomAplicado = null;
         statusDiv.classList.remove("hidden");
         statusDiv.className = "text-[11px] text-red-400 font-bold";
-        statusDiv.innerText = "Cupom inválido. Tente DAVI10, RUAN10 ou GUILHERME10.";
+        statusDiv.innerText = "Cupom inválido ou expirado.";
     }
 
     renderizarCarrinhoItens();
@@ -586,6 +564,26 @@ function iniciarCheckoutDireto(modo) {
     }
 }
 
+
+// Pix copia-e-cola (EMV/BR Code) com tamanhos corretos e CRC16-CCITT.
+function montarPixCopiaCola(valor, txid) {
+    const campo = (id, v) => id + String(v.length).padStart(2, '0') + v;
+    const chave = "futstore.brasil.financeiro@gmail.com";
+    const conta = campo('00', 'br.gov.bcb.pix') + campo('01', chave);
+    const tx = String(txid || '***').replace(/[^A-Za-z0-9]/g, '').slice(0, 25) || '***';
+    let payload = campo('00','01') + campo('26', conta) + campo('52','0000') + campo('53','986')
+        + campo('54', Number(valor).toFixed(2)) + campo('58','BR')
+        + campo('59','FUTSTORE BRASIL') + campo('60','SALVADOR')
+        + campo('62', campo('05', tx)) + '6304';
+    let crc = 0xFFFF;
+    for (let i = 0; i < payload.length; i++) {
+        crc ^= payload.charCodeAt(i) << 8;
+        for (let j = 0; j < 8; j++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+        crc &= 0xFFFF;
+    }
+    return payload + crc.toString(16).toUpperCase().padStart(4, '0');
+}
+
 function gerarPixComDados() {
     const nome = document.getElementById("chk-nome").value.trim();
     const whatsapp = document.getElementById("chk-whatsapp").value.trim().replace(/\D/g, '');
@@ -603,8 +601,7 @@ function gerarPixComDados() {
     const totalPix = (subtotal - desconto) * 0.95;
 
     // Gerar código único de pedido
-    const numRandom = Math.floor(1046 + Math.random() * 900);
-    const idPedido = `FUT-${numRandom}`;
+    const idPedido = `FUT-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random()*9000+1000)}`;
 
     // Identificar sócio do cupom
     const socioResponsavel = cupomAplicado ? cupomAplicado.socio : "Davi";
@@ -616,7 +613,7 @@ function gerarPixComDados() {
     const novoPedido = {
         id: idPedido,
         data: new Date().toISOString().replace('T', ' ').slice(0, 16),
-        periodo: "hoje",
+        periodo: new Date().toISOString().slice(0,10),
         item: carrinho.map(c => c.nome).join(', '),
         tamanho: primeiroItem.tamanho,
         personalizado: primeiroItem.personalizado,
@@ -641,7 +638,7 @@ function gerarPixComDados() {
     document.getElementById("chk-codigo-gerado").innerText = `#${idPedido}`;
     document.getElementById("pix-valor-final").innerText = `R$ ${totalPix.toFixed(2).replace('.', ',')}`;
 
-    const pixPayload = `00020126580014br.gov.bcb.pix0136futstore.brasil.financeiro@gmail.com520400005303986540${totalPix.toFixed(2)}5802BR5915FUTSTORE BRASIL6008SALVADOR62070503***6304`;
+    const pixPayload = montarPixCopiaCola(totalPix, idPedido); window.__futstorePixPayload = pixPayload;
     const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(pixPayload)}`;
     document.getElementById("pix-qrcode-img").src = qrUrl;
 
@@ -649,9 +646,7 @@ function gerarPixComDados() {
     document.getElementById("checkout-etapa-qrcode").classList.remove("hidden");
     lucide.createIcons();
 
-    // Limpar carrinho
-    carrinho = [];
-    salvarCarrinhoStorage();
+    // Carrinho NAO e limpo antes do pagamento confirmado: se abandonar, nao perde tudo.
 }
 
 function salvarNovoPedidoNoPainel(pedido) {
@@ -688,13 +683,11 @@ function fecharModalPix() {
 }
 
 function copiarPixChave() {
-    const chave = "futstore.brasil.financeiro@gmail.com";
-    navigator.clipboard.writeText(chave).then(() => {
+    const codigo = window.__futstorePixPayload || "";
+    if (!codigo) { alert("Gere o Pix primeiro."); return; }
+    navigator.clipboard.writeText(codigo).then(() => {
         document.getElementById("pix-copiado-sucesso").classList.remove("hidden");
-        setTimeout(() => {
-            const el = document.getElementById("pix-copiado-sucesso");
-            if (el) el.classList.add("hidden");
-        }, 4000);
+        setTimeout(() => { const el=document.getElementById("pix-copiado-sucesso"); if(el) el.classList.add("hidden"); }, 4000);
     });
 }
 
@@ -727,26 +720,10 @@ function fecharModalRastreio() {
 function rastrearEncomenda() {
     const cod = document.getElementById("input-rastreio-codigo").value.trim();
     const resDiv = document.getElementById("resultado-rastreio");
-
-    if (!cod) {
-        alert("Digite um código de rastreio ou CPF.");
-        return;
-    }
-
+    if (!cod) { alert("Digite o código do pedido."); return; }
     resDiv.classList.remove("hidden");
-    resDiv.innerHTML = `
-        <div class="flex items-center justify-between border-b border-white/10 pb-2">
-            <span class="font-bold text-white font-mono">${cod.toUpperCase()}</span>
-            <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-bold text-[11px]">Em Trânsito</span>
-        </div>
-        <div class="space-y-1.5 pt-1 text-slate-300">
-            <div>📍 <strong>Última atualização:</strong> Objeto em transferência para o Centro de Distribuição em Salvador/BA.</div>
-            <div class="text-[11px] text-slate-500">Previsão estimada de entrega: 2 a 4 dias úteis.</div>
-        </div>
-        <a href="https://wa.me/5571996815876?text=Gostaria%20de%20informa%C3%A7%C3%B5es%20do%20rastreio%20${cod}" target="_blank" class="mt-2 block text-center py-2 rounded-xl bg-white/5 hover:bg-emerald-500/10 text-emerald-400 font-bold text-xs">
-            Acompanhar pelo WhatsApp Oficial
-        </a>
-    `;
+    const esc = cod.replace(/[<>&"]/g, '');
+    resDiv.innerHTML = `<div class="space-y-1.5 text-slate-300"><div><strong class="text-white font-mono">${esc}</strong></div><div>O site não tem rastreio automático. A loja confirma status, prazo e código da transportadora (quando houver) no WhatsApp.</div></div><a href="https://wa.me/5571996815876?text=${encodeURIComponent('Olá! Qual o status do pedido ' + cod + '?')}" target="_blank" class="mt-2 block text-center py-2 rounded-xl bg-white/5 hover:bg-emerald-500/10 text-emerald-400 font-bold text-xs">Perguntar no WhatsApp</a>`;
 }
 
 // 11. MINHA CONTA MODAL
@@ -763,7 +740,7 @@ function abrirModalInstitucional(tipo) {
         html = `
             <div class="space-y-4">
                 <div class="flex items-center gap-2 text-emerald-400 font-bold text-base font-heading">
-                    <i data-lucide="ruler" class="w-5 h-5"></i> Guia Oficial de Medidas (cm)
+                    <i data-lucide="ruler" class="w-5 h-5"></i> Guia de Medidas (cm)
                 </div>
                 <p class="text-xs text-slate-300">Confira suas medidas antes de comprar para evitar pedidos de troca:</p>
                 <div class="overflow-x-auto">
@@ -810,19 +787,7 @@ function abrirModalInstitucional(tipo) {
             </div>
         `;
     } else if (tipo === 'como-comprar') {
-        html = `
-            <div class="space-y-4">
-                <div class="flex items-center gap-2 text-emerald-400 font-bold text-base font-heading">
-                    <i data-lucide="sparkles" class="w-5 h-5"></i> Como Funciona o Super Combo (Leve 3 Pague 2)
-                </div>
-                <ol class="space-y-3 text-xs text-slate-300 list-decimal list-inside leading-relaxed">
-                    <li>Escolha o 1º Manto e adicione ao carrinho selecionando o tamanho desejado.</li>
-                    <li>Escolha o 2º Manto e adicione ao carrinho normalmente.</li>
-                    <li>Escolha o 3º Manto: o desconto da 3ª camisa de menor ou igual valor é aplicado automaticamente no checkout!</li>
-                    <li>Se preferir pagar no Pix, você ainda ganha <strong>+ 5% OFF extra</strong> e personalização gratuita!</li>
-                </ol>
-            </div>
-        `;
+        html = `<div class="space-y-4"><div class="flex items-center gap-2 text-emerald-400 font-bold text-base font-heading"><i data-lucide="shopping-bag" class="w-5 h-5"></i> Como Comprar</div><ol class="space-y-3 text-xs text-slate-300 list-decimal list-inside leading-relaxed"><li>Escolha a peça, versão e tamanho e adicione ao carrinho.</li><li>Personalização nome/número: +R$ 25. Patch de manga: +R$ 15. Versão jogador: +R$ 20.</li><li>Confirme disponibilidade, frete e prazo no WhatsApp — frete não está incluso no total do site.</li><li>Pague no Pix com 5% OFF (QR ou copia e cola) e envie o comprovante no WhatsApp. Sem cartão/parcelamento e sem combo automático no site.</li></ol><p class="text-xs text-amber-300">Peças inspiradas em padrão tailandês, sem licença oficial de clubes, seleções ou ligas.</p></div>`;
     } else if (tipo === 'faq') {
         html = `
             <div class="space-y-4">
@@ -832,15 +797,15 @@ function abrirModalInstitucional(tipo) {
                 <div class="space-y-3 text-xs">
                     <div class="p-3 bg-white/5 rounded-xl border border-white/5">
                         <strong class="text-white block mb-1">Qual a qualidade das camisas?</strong>
-                        <span class="text-slate-300">Nossas camisas são no padrão Tailandês 1:1, com mesmo tecido tecnológico, escudos bordados de alta definição, etiquetas e acabamento idênticos às peças vendidas nas lojas oficiais.</span>
+                        <span class="text-slate-300">São peças inspiradas em padrão tailandês, com escudo bordado. Não são produtos oficiais licenciados por clubes, seleções ou ligas — confira fotos, medidas e acabamento no WhatsApp antes de comprar.</span>
                     </div>
                     <div class="p-3 bg-white/5 rounded-xl border border-white/5">
                         <strong class="text-white block mb-1">Qual o prazo de envio?</strong>
-                        <span class="text-slate-300">Itens com selo "Pronta Entrega" são despachados em até 24 horas úteis. Itens sob encomenda chegam entre 10 e 15 dias úteis com código de rastreamento completo.</span>
+                        <span class="text-slate-300">Disponibilidade, frete e prazo são confirmados no WhatsApp antes do pagamento. O site não calcula frete nem promete data.</span>
                     </div>
                     <div class="p-3 bg-white/5 rounded-xl border border-white/5">
                         <strong class="text-white block mb-1">O Pix é seguro?</strong>
-                        <span class="text-slate-300">Totalmente. Nosso sistema gera QR Code Pix instantâneo do Banco Central com confirmação automática em menos de 10 segundos.</span>
+                        <span class="text-slate-300">O QR/copia-e-cola leva o valor do pedido; confira recebedor e valor no app do seu banco. A confirmação é manual: envie o comprovante no WhatsApp.</span>
                     </div>
                 </div>
             </div>
@@ -855,7 +820,7 @@ function abrirModalInstitucional(tipo) {
                     A FutStore nasceu da paixão de três amigos de infância pelo futebol e pela cultura das camisas históricas e mantos sagrados.
                 </p>
                 <p class="text-xs text-slate-300 leading-relaxed">
-                    Nosso propósito é democratizar o acesso aos mantos mais desejados do planeta no padrão 1:1 com preço justo, atendimento humanizado via WhatsApp e envio seguro para todo o território nacional.
+                    Vendemos peças inspiradas em padrão tailandês (sem licença oficial de clubes/seleções), com preço e adicionais claros e atendimento humano no WhatsApp.
                 </p>
             </div>
         `;
@@ -866,10 +831,7 @@ function abrirModalInstitucional(tipo) {
                     <i data-lucide="truck" class="w-5 h-5"></i> Prazos de Entrega e Frete
                 </div>
                 <div class="text-xs text-slate-300 space-y-2 leading-relaxed">
-                    <p>• <strong>Pronta Entrega (Salvador e Região):</strong> Entrega expressa em 1 a 2 dias úteis via motoboy ou retirada.</p>
-                    <p>• <strong>Pronta Entrega (Brasil):</strong> 3 a 7 dias úteis via Correios / Jadlog.</p>
-                    <p>• <strong>Encomendas Especiais / Silk:</strong> 10 a 15 dias úteis com rastreamento ponto a ponto.</p>
-                    <p class="text-emerald-400 font-bold">Pedidos acima de R$ 299 possuem Frete Grátis garantido!</p>
+                    <p>Frete, prazo e forma de envio são confirmados no WhatsApp antes do pagamento, conforme CEP e disponibilidade. O total do site não inclui frete.</p>
                 </div>
             </div>
         `;
@@ -885,19 +847,7 @@ function abrirModalInstitucional(tipo) {
             </div>
         `;
     } else if (tipo === 'minha-conta') {
-        html = `
-            <div class="space-y-4 text-center">
-                <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center mx-auto">
-                    <i data-lucide="user" class="w-6 h-6"></i>
-                </div>
-                <h3 class="text-base font-heading font-black text-white">Acesse seus Pedidos</h3>
-                <p class="text-xs text-slate-400">Digite seu WhatsApp ou CPF para consultar todos os seus mantos:</p>
-                <input type="text" placeholder="Seu WhatsApp ou CPF" class="w-full px-3 py-2.5 rounded-xl bg-pitch-900 border border-white/10 text-xs text-white text-center focus:outline-none focus:border-emerald-400 font-mono">
-                <button onclick="alert('Seu histórico de pedidos foi enviado com sucesso para o seu WhatsApp!'); fecharModalInstitucional();" class="w-full py-2.5 rounded-xl bg-emerald-500 text-black font-extrabold text-xs">
-                    Entrar
-                </button>
-            </div>
-        `;
+        html = `<div class="space-y-4 text-center"><h3 class="text-base font-heading font-black text-white">Meus pedidos</h3><p class="text-xs text-slate-400">Ainda não há conta nem histórico automático no site. Para status do pedido, chame a loja no WhatsApp com o código FUT-...</p><a href="https://wa.me/5571996815876" target="_blank" class="block w-full py-2.5 rounded-xl bg-emerald-500 text-black font-extrabold text-xs">Chamar no WhatsApp</a></div>`;
     }
 
     container.innerHTML = html;
@@ -909,28 +859,3 @@ function fecharModalInstitucional() {
     document.getElementById("modal-institucional").classList.add("hidden");
 }
 
-// 13. PROVA SOCIAL AO VIVO (GATILHO DE URGÊNCIA E CONVERSÃO)
-function iniciarProvaSocialAoVivo() {
-    const comprasMock = [
-        { nome: "Lucas M. de Salvador", item: "Camisa do Bahia Titular 24/25" },
-        { nome: "Gabriel F. de São Paulo", item: "Camisa Real Madrid Home 24/25" },
-        { nome: "Rodrigo A. de Feira de Santana", item: "Camisa do Vitória Rubro-Negra" },
-        { nome: "Matheus S. do Rio de Janeiro", item: "Camisa Flamengo Rubro-Negra" },
-        { nome: "Felipe C. de Belo Horizonte", item: "Camisa Brasil Retrô 2002 Penta" },
-        { nome: "Tiago B. de Salvador", item: "Jaqueta Corta-Vento PSG Impermeável" }
-    ];
-
-    setInterval(() => {
-        const item = comprasMock[Math.floor(Math.random() * comprasMock.length)];
-        const proofEl = document.getElementById("live-social-proof");
-        if (!proofEl) return;
-
-        document.getElementById("social-proof-name").innerText = item.nome;
-        document.getElementById("social-proof-action").innerText = `acabou de comprar ${item.item}`;
-
-        proofEl.classList.remove("hidden");
-        setTimeout(() => {
-            proofEl.classList.add("hidden");
-        }, 5000);
-    }, 18000);
-}

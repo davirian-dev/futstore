@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
     <title>Painel dos Sócios • FutStore</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -131,11 +132,11 @@
                     </div>
                 </div>
 
-                <!-- Lucro Líquido Real -->
+                <!-- Lucro líquido estimado -->
                 <div class="bg-[#0D121F] border border-emerald-500/30 rounded-2xl p-5 hover:border-emerald-500 transition-all shadow-lg relative overflow-hidden">
                     <div class="absolute -right-4 -bottom-4 w-20 h-20 bg-emerald-500/5 rounded-full blur-xl pointer-events-none"></div>
                     <div class="flex items-center justify-between text-slate-400 text-xs mb-2">
-                        <span class="font-bold text-emerald-300">Lucro Líquido Real</span>
+                        <span class="font-bold text-emerald-300">Lucro líquido estimado</span>
                         <div class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
                             <i data-lucide="wallet" class="w-4 h-4"></i>
                         </div>
@@ -282,12 +283,12 @@
                 <div class="flex items-center gap-3 bg-black/40 border border-white/10 px-4 py-2 rounded-xl">
                     <div>
                         <div class="text-[10px] text-slate-400 uppercase font-bold">Imobilizado (Custo)</div>
-                        <div class="text-sm font-heading font-bold text-white" id="imobilizado-custo">R$ 5.760,00</div>
+                        <div class="text-sm font-heading font-bold text-white" id="imobilizado-custo">sem estoque cadastrado</div>
                     </div>
                     <div class="h-6 w-[1px] bg-white/10"></div>
                     <div>
                         <div class="text-[10px] text-slate-400 uppercase font-bold">Imobilizado (Venda)</div>
-                        <div class="text-sm font-heading font-bold text-emerald-400" id="imobilizado-venda">R$ 11.520,00</div>
+                        <div class="text-sm font-heading font-bold text-emerald-400" id="imobilizado-venda">—</div>
                     </div>
                 </div>
             </div>
@@ -296,7 +297,7 @@
             <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4">
                 <div class="flex items-center gap-2 text-amber-400 font-bold text-xs mb-2">
                     <i data-lucide="alert-triangle" class="w-4 h-4"></i>
-                    <span>ALERTA DE RUPTURA DE GRADE (Tamanhos Campeões M e G abaixo de 3 unidades)</span>
+                    <span>ESTOQUE / GRADE — sem cadastro de estoque no painel</span>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3" id="grade-ruptura-list">
                     <!-- Dinâmico -->
@@ -310,9 +311,9 @@
                     <div class="flex items-center justify-between mb-3">
                         <h3 class="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
                             <i data-lucide="flame" class="w-4 h-4"></i>
-                            Camisas Mais Vendidas (O que mais está saindo)
+                            Itens nos pedidos registrados (site)
                         </h3>
-                        <span class="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">Alta Demanda</span>
+                        <span class="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">pedidos reais</span>
                     </div>
                     <ul class="space-y-2 text-xs" id="lista-top-vendidas">
                         <!-- Dinâmico -->
@@ -324,9 +325,9 @@
                     <div class="flex items-center justify-between mb-3">
                         <h3 class="text-xs font-bold text-red-400 flex items-center gap-1.5">
                             <i data-lucide="alert-circle" class="w-4 h-4"></i>
-                            Camisas Menos Vendidas (O que NÃO está saindo)
+                            Estoque parado
                         </h3>
-                        <span class="text-[10px] text-red-400 font-bold bg-red-500/10 px-2 py-0.5 rounded border border-red-500/20">Ação: Queima / Não Comprar</span>
+                        <span class="text-[10px] text-red-400 font-bold bg-red-500/10 px-2 py-0.5 rounded border border-red-500/20">sem dado</span>
                     </div>
                     <ul class="space-y-2 text-xs" id="lista-estoque-parado">
                         <!-- Dinâmico -->
@@ -678,11 +679,7 @@
 
         // 1. INDICADORES FINANCEIROS
         function renderizarIndicadoresFinanceiros() {
-            const filtrados = pedidos.filter(p => {
-                if (periodoSelecionado === 'hoje') return p.periodo === 'hoje';
-                if (periodoSelecionado === '7d') return p.periodo === 'hoje' || p.periodo === '7d';
-                return true;
-            });
+            const hoje = new Date(); const filtrados = pedidos.filter(p => { const d = new Date(String(p.data||'').replace(' ','T')); if (isNaN(d)) return periodoSelecionado==='mes'; const dias=(hoje-d)/86400000; if (periodoSelecionado==='hoje') return dias<1 && d.getDate()===hoje.getDate(); if (periodoSelecionado==='7d') return dias<=7; return d.getMonth()===hoje.getMonth() && d.getFullYear()===hoje.getFullYear(); });
 
             const faturamento = filtrados.reduce((acc, p) => acc + p.valor, 0);
             const cmvTotal = filtrados.reduce((acc, p) => acc + p.cmv, 0);
@@ -692,17 +689,15 @@
             const lucroLiquido = faturamento - cmvTotal - taxasTotal - freteEmbalagem;
             const ticketMedio = filtrados.length > 0 ? (faturamento / filtrados.length) : 0;
 
-            // Simulação realista de carrinhos gerados vs pagos
-            const carrinhosGerados = Math.round(filtrados.length * 1.6) + 3;
-            const taxaConversao = carrinhosGerados > 0 ? Math.round((filtrados.length / carrinhosGerados) * 100) : 0;
+            // Conversao nao e medida (carrinhos nao registrados): nao inventar.
 
             document.getElementById("card-faturamento").innerText = `R$ ${faturamento.toFixed(2).replace('.', ',')}`;
-            document.getElementById("card-pedidos-count").innerText = `${filtrados.length} pedidos confirmados`;
+            document.getElementById("card-pedidos-count").innerText = `${filtrados.length} pedidos registrados (aguardando comprovante ou pagos)`;
 
             document.getElementById("card-lucro-liquido").innerText = `R$ ${Math.max(0, lucroLiquido).toFixed(2).replace('.', ',')}`;
             document.getElementById("card-ticket-medio").innerText = `R$ ${ticketMedio.toFixed(2).replace('.', ',')}`;
-            document.getElementById("card-taxa-conversao").innerText = `${taxaConversao}%`;
-            document.getElementById("card-abandonos-info").innerText = `${filtrados.length} pagos / ${carrinhosGerados} carrinhos iniciados`;
+            document.getElementById("card-taxa-conversao").innerText = "sem medição";
+            document.getElementById("card-abandonos-info").innerText = `${filtrados.length} pedidos registrados no período`;
         }
 
         // 2. CONTADORES DA OPERAÇÃO DIÁRIA
@@ -782,75 +777,14 @@
             lucide.createIcons();
         }
 
-        // 3. INTELIGÊNCIA DE ESTOQUE E GRADE
+        // 3. ESTOQUE: nao ha cadastro; top = contagem real dos pedidos do site.
         function renderizarEstoqueGrade() {
-            // Itens com ruptura de grade (M e G < 3 unids)
-            const rupturas = [
-                { item: "Camisa Bahia 24/25", m: 1, g: 2, motivo: "M e G esgotando rápido no Salvador Shopping" },
-                { item: "Real Madrid Home", m: 0, g: 1, motivo: "M ZERADO após final da Champions" },
-                { item: "Flamengo Rubro-Negra", m: 2, g: 0, motivo: "G ZERADO. Repor no pedido semanal" }
-            ];
-
-            const divRuptura = document.getElementById("grade-ruptura-list");
-            divRuptura.innerHTML = "";
-            rupturas.forEach(r => {
-                const card = document.createElement("div");
-                card.className = "p-3 rounded-lg bg-black/40 border border-amber-500/20 text-xs";
-                card.innerHTML = `
-                    <div class="font-bold text-white flex justify-between">
-                        <span>${r.item}</span>
-                        <span class="text-amber-400 font-mono">M: ${r.m} un | G: ${r.g} un</span>
-                    </div>
-                    <div class="text-[11px] text-amber-200/80 mt-1">${r.motivo}</div>
-                `;
-                divRuptura.appendChild(card);
-            });
-
-            // Top Camisas Mais Vendidas (O que mais está saindo)
-            const top5 = [
-                { rank: 1, nome: "Camisa Bahia Titular 24/25", vendas: 42, pct: "94% saída", status: "Alta Demanda 🔥" },
-                { rank: 2, nome: "Camisa Real Madrid Home 24/25", vendas: 31, pct: "88% saída", status: "Quase Esgotado" },
-                { rank: 3, nome: "Camisa Flamengo Rubro-Negra", vendas: 27, pct: "81% saída", status: "Alta Procura" },
-                { rank: 4, nome: "Seleção Brasileira Canarinho", vendas: 22, pct: "70% saída", status: "Constante" },
-                { rank: 5, nome: "Regata Lakers #23 LeBron", vendas: 18, pct: "62% saída", status: "Boa Saída" }
-            ];
-
-            const ulTop = document.getElementById("lista-top-vendidas");
-            ulTop.innerHTML = "";
-            top5.forEach(t => {
-                ulTop.innerHTML += `
-                    <li class="flex items-center justify-between p-2.5 rounded-lg bg-emerald-500/5 border border-emerald-500/15">
-                        <div>
-                            <span class="font-semibold text-white"><span class="text-emerald-400 font-bold mr-1.5">#${t.rank}</span> ${t.nome}</span>
-                            <span class="block text-[10px] text-emerald-400/80 font-mono">${t.status}</span>
-                        </div>
-                        <span class="font-mono text-emerald-400 font-bold text-right">${t.vendas} unids <span class="text-slate-500 font-normal text-[10px] block">${t.pct}</span></span>
-                    </li>
-                `;
-            });
-
-            // Camisas Menos Vendidas (O que NÃO está saindo)
-            const encalhadas = [
-                { nome: "Camisa Juventus Away 23/24", parado_dias: 58, vendas: 1, motivo: "Pouca busca na região. Recomenda-se promoção de queima.", saldo: 6 },
-                { nome: "Camisa Inter de Milão 3ª 23/24", parado_dias: 51, vendas: 0, motivo: "Sem saída há quase 2 meses. Fazer combo 3x2.", saldo: 5 },
-                { nome: "Regata Boston Celtics Retrô", parado_dias: 47, vendas: 2, motivo: "Sobraram apenas tamanhos PP e EGG.", saldo: 4 },
-                { nome: "Camisa Borussia Dortmund Away", parado_dias: 44, vendas: 1, motivo: "Não comprar no próximo pedido de fornecedor.", saldo: 3 }
-            ];
-
-            const ulParado = document.getElementById("lista-estoque-parado");
-            ulParado.innerHTML = "";
-            encalhadas.forEach(e => {
-                ulParado.innerHTML += `
-                    <li class="flex items-center justify-between p-2.5 rounded-lg bg-red-500/5 border border-red-500/15">
-                        <div class="pr-2">
-                            <div class="font-semibold text-white">${e.nome}</div>
-                            <span class="text-[10px] text-red-400 font-mono">${e.parado_dias} dias sem venda • Apenas ${e.vendas} venda(s) • Saldo: ${e.saldo} unids</span>
-                            <div class="text-[10px] text-slate-400 italic mt-0.5">${e.motivo}</div>
-                        </div>
-                        <span class="px-2 py-1 rounded bg-red-500/20 text-red-300 font-bold text-[10px] whitespace-nowrap">Queima 30% OFF</span>
-                    </li>
-                `;
-            });
+            document.getElementById("grade-ruptura-list").innerHTML = `<div class="p-3 rounded-lg bg-black/40 border border-white/10 text-xs text-slate-300">Sem estoque cadastrado: ruptura de grade não é calculada. Não decidir compra por esta tela.</div>`;
+            const cont = {};
+            pedidos.forEach(p => { String(p.item||'').split(',').forEach(n=>{ n=n.trim(); if(n) cont[n]=(cont[n]||0)+1; }); });
+            const top = Object.entries(cont).sort((a,b)=>b[1]-a[1]).slice(0,5);
+            document.getElementById("lista-top-vendidas").innerHTML = top.length ? top.map(([n,v],i)=>`<li class="flex items-center justify-between p-2.5 rounded-lg bg-emerald-500/5 border border-emerald-500/15"><span class="font-semibold text-white">#${i+1} ${escapeHtml(n)}</span><span class="font-mono text-emerald-400 font-bold">${v} pedido(s)</span></li>`).join('') : `<li class="text-slate-400">Nenhum pedido registrado ainda.</li>`;
+            document.getElementById("lista-estoque-parado").innerHTML = `<li class="text-slate-400">Sem cadastro de estoque, não há como saber o que está parado.</li>`;
         }
 
         // 4. CONTROLE DE SOCIEDADE & CANAIS
@@ -897,108 +831,16 @@
 
         // 5. GRÁFICOS VISUAIS (Chart.js)
         function renderizarGraficos() {
-            // Gráfico 1: Vendas por Dia (Mês atual vs Mês anterior)
-            const ctxDia = document.getElementById('chart-vendas-dia');
-            if (ctxDia) {
-                if (chartVendasDiaInstance) chartVendasDiaInstance.destroy();
-                chartVendasDiaInstance = new Chart(ctxDia, {
-                    type: 'line',
-                    data: {
-                        labels: ['01', '03', '06', '09', '12', '15', '18', '21', '24', '27', '30'],
-                        datasets: [
-                            {
-                                label: 'Mês Atual (R$)',
-                                data: [320, 480, 690, 850, 1100, 1450, 1890, 2150, 2600, 3100, 3680],
-                                borderColor: '#10B981',
-                                backgroundColor: 'rgba(16, 185, 129, 0.1)',
-                                fill: true,
-                                tension: 0.35,
-                                borderWidth: 3,
-                                pointBackgroundColor: '#10B981'
-                            },
-                            {
-                                label: 'Mês Anterior (R$)',
-                                data: [210, 350, 420, 610, 780, 950, 1180, 1390, 1620, 1900, 2250],
-                                borderColor: '#475569',
-                                borderDash: [5, 5],
-                                fill: false,
-                                tension: 0.35,
-                                borderWidth: 2,
-                                pointRadius: 0
-                            }
-                        ]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: { display: false }
-                        },
-                        scales: {
-                            x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94A3B8', font: { family: 'Space Grotesk' } } },
-                            y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94A3B8', callback: v => `R$ ${v}` } }
-                        }
-                    }
-                });
-            }
-
-            // Gráfico 2: Formas de Pagamento (Pix vs Cartão)
-            const ctxPgto = document.getElementById('chart-pagamentos');
-            if (ctxPgto) {
-                if (chartPagamentosInstance) chartPagamentosInstance.destroy();
-                chartPagamentosInstance = new Chart(ctxPgto, {
-                    type: 'doughnut',
-                    data: {
-                        labels: ['Pix (À Vista)', 'Cartão de Crédito'],
-                        datasets: [{
-                            data: [70, 30],
-                            backgroundColor: ['#10B981', '#3B82F6'],
-                            borderWidth: 0
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: { display: false }
-                        },
-                        cutout: '72%'
-                    }
-                });
-            }
-
-            // Gráfico 3: Vendas por Tamanho (Grade)
-            const ctxTam = document.getElementById('chart-tamanhos');
-            if (ctxTam) {
-                if (chartTamanhosInstance) chartTamanhosInstance.destroy();
-                chartTamanhosInstance = new Chart(ctxTam, {
-                    type: 'bar',
-                    data: {
-                        labels: ['P', 'M (Campeão)', 'G (Campeão)', 'GG', 'XGG'],
-                        datasets: [{
-                            label: '% de Saída',
-                            data: [12, 36, 38, 10, 4],
-                            backgroundColor: [
-                                'rgba(255, 255, 255, 0.2)',
-                                '#10B981',
-                                '#10B981',
-                                'rgba(255, 255, 255, 0.2)',
-                                'rgba(255, 255, 255, 0.1)'
-                            ],
-                            borderRadius: 6
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: { legend: { display: false } },
-                        scales: {
-                            x: { grid: { display: false }, ticks: { color: '#CBD5E1', font: { weight: 'bold' } } },
-                            y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94A3B8', callback: v => `${v}%` } }
-                        }
-                    }
-                });
-            }
+            const porDia={}; pedidos.forEach(p=>{ const d=String(p.data||'').slice(0,10); if(d) porDia[d]=(porDia[d]||0)+(p.valor||0); });
+            const dias=Object.keys(porDia).sort();
+            const ctxDia=document.getElementById('chart-vendas-dia');
+            if(ctxDia){ if(chartVendasDiaInstance)chartVendasDiaInstance.destroy(); chartVendasDiaInstance=new Chart(ctxDia,{type:'line',data:{labels:dias.length?dias:['sem pedidos'],datasets:[{label:'Pedidos registrados (R$)',data:dias.length?dias.map(d=>porDia[d]):[0],borderColor:'#10B981',backgroundColor:'rgba(16,185,129,0.1)',fill:true,tension:0.35,borderWidth:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#94A3B8'}},y:{ticks:{color:'#94A3B8',callback:v=>`R$ ${v}`}}}}}); }
+            const pix=pedidos.filter(p=>/pix/i.test(p.pagamento||'')).length, outros=pedidos.length-pix;
+            const ctxPgto=document.getElementById('chart-pagamentos');
+            if(ctxPgto){ if(chartPagamentosInstance)chartPagamentosInstance.destroy(); chartPagamentosInstance=new Chart(ctxPgto,{type:'doughnut',data:{labels:['Pix','Outro/nao informado'],datasets:[{data:[pix,outros],backgroundColor:['#10B981','#475569'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},cutout:'72%'}}); }
+            const tams=['P','M','G','GG','EGG']; const contTam=tams.map(x=>pedidos.filter(p=>String(p.tamanho||'').toUpperCase()===x).length);
+            const ctxTam=document.getElementById('chart-tamanhos');
+            if(ctxTam){ if(chartTamanhosInstance)chartTamanhosInstance.destroy(); chartTamanhosInstance=new Chart(ctxTam,{type:'bar',data:{labels:tams,datasets:[{label:'Pedidos',data:contTam,backgroundColor:'#10B981',borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#CBD5E1'}},y:{ticks:{color:'#94A3B8',stepSize:1}}}}}); }
         }
 
         // BARRA DE BUSCA GLOBAL RÁPIDA
