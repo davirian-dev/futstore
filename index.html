@@ -217,7 +217,7 @@
     <!-- FutStore Nix: hero + ruler picker + bento (prévia aprovada 16/12/2026) -->
     <style>
     :root{--nix-bg:#0a1128;--nix-card:rgba(255,255,255,.06);--nix-line:rgba(255,255,255,.14);--nix-txt:#eef2ff;--nix-mut:#a9b4d0;--nix-grn:#22e58a;--nix-gold:#ffc94d}
-    body{background:radial-gradient(900px 500px at 85% -5%,#1d3a8f55,transparent),radial-gradient(700px 400px at -10% 30%,#0e5c3a44,transparent),var(--nix-bg)}
+    html,body{overflow-x:clip}body{background:radial-gradient(900px 500px at 85% -5%,#1d3a8f55,transparent),radial-gradient(700px 400px at -10% 30%,#0e5c3a44,transparent),var(--nix-bg)}
     .nix-hero{padding:10px 0 4px;display:grid;gap:22px}
     .nix-badge{display:inline-block;border:1px solid var(--nix-line);background:var(--nix-card);border-radius:99px;padding:7px 13px;font-size:13px;color:var(--nix-mut)}
     .nix-hero h1{font-size:clamp(44px,11vw,92px);line-height:.95;font-weight:900;letter-spacing:-1px;margin:14px 0;color:var(--nix-txt)}
@@ -409,6 +409,37 @@
             <p style="color:var(--nix-mut);font-size:14px;margin-top:10px">Na dúvida entre dois tamanhos? Chama no WhatsApp que a gente ajuda nas medidas.</p></div>
         </section>
 
+
+        <!-- QUIZ DE TAMANHO (Lote A) -->
+        <section id="quiz-tamanho" class="nix-sec">
+            <h2>Quiz rápido: qual teu tamanho?</h2>
+            <p class="nix-lead">3 toques, sem cadastro. A recomendação usa a faixa de peso do guia de medidas e já ajusta a régua aqui em cima.</p>
+            <div class="nix-ruler space-y-4">
+                <fieldset><legend class="font-bold text-white text-sm mb-2">1) Teu peso aproximado</legend>
+                    <div class="flex flex-wrap gap-2">
+                        <label class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold cursor-pointer"><input type="radio" name="quiz-peso" value="0" class="accent-emerald-400"> até 65 kg</label>
+                        <label class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold cursor-pointer"><input type="radio" name="quiz-peso" value="1" class="accent-emerald-400"> 65–75 kg</label>
+                        <label class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold cursor-pointer"><input type="radio" name="quiz-peso" value="2" class="accent-emerald-400"> 75–85 kg</label>
+                        <label class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold cursor-pointer"><input type="radio" name="quiz-peso" value="3" class="accent-emerald-400"> 85–95 kg</label>
+                        <label class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold cursor-pointer"><input type="radio" name="quiz-peso" value="4" class="accent-emerald-400"> acima de 95 kg</label>
+                    </div></fieldset>
+                <fieldset><legend class="font-bold text-white text-sm mb-2">2) Tua altura</legend>
+                    <div class="flex flex-wrap gap-2">
+                        <label class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold cursor-pointer"><input type="radio" name="quiz-altura" value="baixo" class="accent-emerald-400"> até 1,70 m</label>
+                        <label class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold cursor-pointer"><input type="radio" name="quiz-altura" value="medio" class="accent-emerald-400"> 1,70–1,82 m</label>
+                        <label class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold cursor-pointer"><input type="radio" name="quiz-altura" value="alto" class="accent-emerald-400"> acima de 1,82 m</label>
+                    </div></fieldset>
+                <fieldset><legend class="font-bold text-white text-sm mb-2">3) Como tu gosta do caimento?</legend>
+                    <div class="flex flex-wrap gap-2">
+                        <label class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold cursor-pointer"><input type="radio" name="quiz-caimento" value="justo" class="accent-emerald-400"> mais justo</label>
+                        <label class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold cursor-pointer"><input type="radio" name="quiz-caimento" value="normal" class="accent-emerald-400"> normal</label>
+                        <label class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold cursor-pointer"><input type="radio" name="quiz-caimento" value="folgado" class="accent-emerald-400"> mais folgado</label>
+                    </div></fieldset>
+                <button type="button" onclick="calcularQuizTamanho()" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-sm">Descobrir meu tamanho</button>
+                <div id="quiz-resultado" class="hidden text-sm leading-relaxed bg-black/30 border border-emerald-500/25 rounded-2xl p-4" aria-live="polite"></div>
+            </div>
+        </section>
+
         <!-- 2.2 SELOS DE CONFIANÇA (LOGO ABAIXO DO BANNER) -->
         <section class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
             <div class="p-4 rounded-2xl bg-pitch-800 border border-white/5 flex items-center gap-3.5">
@@ -568,6 +599,17 @@
                 <div class="nix-step"><div class="nix-n">3</div><div><h3>Confirma e paga</h3><p>Confirme frete/prazo no WhatsApp e pague no Pix com 5% OFF. Envie o comprovante na conversa.</p></div></div>
             </div>
         </section>
+
+        <!-- ENTREGA E PROVA HONESTA (Lote A) -->
+        <section id="entrega" class="nix-sec">
+            <h2>Entrega sem letra miúda</h2>
+            <p class="nix-lead">A FutStore é de Salvador e envia pro Brasil. O que não está confirmado aqui, a loja confirma no WhatsApp antes de tu pagar — sem taxa, prazo ou rastreio inventado.</p>
+            <div class="nix-bento">
+                <div class="nix-b"><h3>Salvador e região</h3><p>Entrega ou retirada combinada no WhatsApp, conforme bairro, disponibilidade da peça e horário. Valor e prazo são fechados na conversa antes do pagamento.</p></div>
+                <div class="nix-b"><h3>Todo o Brasil</h3><p>Envio combinado conforme CEP e disponibilidade. Frete não está incluso no total do site e o prazo só vale depois de confirmado pela loja.</p></div>
+                <div class="nix-b"><h3>Prova sem encenação</h3><p>Pedido confirmado recebe status no WhatsApp. Foto ou vídeo de embalagem/postagem só entra aqui com autorização do cliente e sem dado pessoal — nada de depoimento ou número inventado.</p></div>
+            </div>
+        </section>
 </main>
 
     <!-- 3. PÁGINA / MODAL DO PRODUTO (ONDE A VENDA ACONTECE) -->
@@ -707,6 +749,9 @@
                     <div class="pt-3 space-y-2">
                         <button onclick="adicionarAoCarrinhoModal()" class="w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-sm tracking-wide shadow-xl shadow-emerald-500/25 transition-all flex items-center justify-center gap-2 pulse-glow">
                             <i data-lucide="shopping-bag" class="w-5 h-5"></i> ADICIONAR AO CARRINHO • COMPRAR AGORA
+                        </button>
+                        <button onclick="compartilharProduto()" class="w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-slate-200 font-bold text-xs flex items-center justify-center gap-2 transition-all">
+                            <i data-lucide="share-2" class="w-4 h-4"></i> Compartilhar / copiar link deste manto
                         </button>
                         <button onclick="comprarViaWhatsAppDireto()" class="w-full py-2.5 rounded-xl bg-white/5 hover:bg-emerald-500/10 border border-white/10 text-emerald-400 font-bold text-xs flex items-center justify-center gap-2 transition-all">
                             <i data-lucide="message-circle" class="w-4 h-4"></i> Tirar Dúvidas ou Comprar no WhatsApp

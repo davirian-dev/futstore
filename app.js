@@ -9,13 +9,84 @@ let carrinho = [];
 let cupomAplicado = null;
 
 const CUPONS_VALIDOS = {
-    "DAVI10": { descontoPct: 10, socio: "Davi" },
-    "RUAN10": { descontoPct: 10, socio: "Ruan" },
-    "GUILHERME10": { descontoPct: 10, socio: "Guilherme" }
+    "DAVI10": { descontoPct: 10, socio: "Davi", tipo: "socio" },
+    "RUAN10": { descontoPct: 10, socio: "Ruan", tipo: "socio" },
+    "GUILHERME10": { descontoPct: 10, socio: "Guilherme", tipo: "socio" }
 };
+// Cupons de canal: SÓ rastreio (0% de desconto). Desconto novo é decisão comercial separada.
+const CUPONS_CANAL = {
+    "FUTGAMER": { descontoPct: 0, socio: "FutGamer", tipo: "canal" },
+    "YOUTUBE": { descontoPct: 0, socio: "YouTube", tipo: "canal" },
+    "INSTAGRAM": { descontoPct: 0, socio: "Instagram", tipo: "canal" },
+    "TIKTOK": { descontoPct: 0, socio: "TikTok", tipo: "canal" },
+    "BOLA": { descontoPct: 0, socio: "Bola na Rede", tipo: "canal" },
+    "HUBFUT": { descontoPct: 0, socio: "Hub Fut", tipo: "canal" }
+};
+let origemFutstore = {};
+function limparOrigem(v){ return String(v||"").trim().slice(0,80).replace(/[^\w\-\. ]/g,""); }
+function capturarOrigem(){
+    const q = new URLSearchParams(location.search);
+    const nova = {};
+    ["utm_source","utm_medium","utm_campaign","utm_content","utm_term","ref"].forEach(k=>{ const v=limparOrigem(q.get(k)); if(v) nova[k]=v; });
+    let salva = {};
+    try { salva = JSON.parse(localStorage.getItem("futstore_origem")||"{}"); } catch(e) {}
+    origemFutstore = Object.keys(nova).length ? { ...nova, landing: location.pathname, ts: new Date().toISOString() } : salva;
+    if (Object.keys(nova).length) { try { localStorage.setItem("futstore_origem", JSON.stringify(origemFutstore)); } catch(e) {} }
+    const refCupom = String(origemFutstore.ref||"").toUpperCase();
+    const cupomUrl = String(q.get("cupom")||"").toUpperCase();
+    const canal = CUPONS_CANAL[refCupom] ? refCupom : (CUPONS_CANAL[cupomUrl] ? cupomUrl : "");
+    if (canal && !cupomAplicado) cupomAplicado = { codigo: canal, ...CUPONS_CANAL[canal] };
+    return origemFutstore;
+}
+function origemTexto(){
+    const o = origemFutstore || {};
+    const partes = [o.utm_source,o.utm_medium,o.utm_campaign,o.ref].filter(Boolean);
+    if (cupomAplicado) partes.push("cupom "+cupomAplicado.codigo);
+    return partes.length ? partes.join(" / ") : "site direto";
+}
+function trackFutstore(evento, dados){
+    const payload = { event: evento, loja: "futstore", origem: origemTexto(),
+        utm_source: origemFutstore.utm_source||"", utm_medium: origemFutstore.utm_medium||"",
+        utm_campaign: origemFutstore.utm_campaign||"", ref: origemFutstore.ref||"",
+        cupom_codigo: cupomAplicado ? cupomAplicado.codigo : "", ...(dados||{}) };
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push(payload);
+    return payload;
+}
+function linkProduto(p){
+    const u = new URL(location.pathname, location.origin);
+    u.searchParams.set("produto", p.id);
+    if (cupomAplicado && cupomAplicado.tipo === "canal") u.searchParams.set("ref", cupomAplicado.codigo.toLowerCase());
+    else if (origemFutstore.ref) u.searchParams.set("ref", origemFutstore.ref);
+    return u.toString();
+}
+async function compartilharProduto(id){
+    const p = catalogo.find(x=>x.id===(id||(produtoSelecionado&&produtoSelecionado.id)));
+    if(!p) return;
+    const url = linkProduto(p);
+    trackFutstore("compartilhar_produto",{produto_id:p.id,produto_nome:p.nome});
+    try {
+        if (navigator.share) { await navigator.share({title:p.nome+" — FutStore Brasil",text:"Olha esse manto na FutStore Brasil:",url}); return; }
+        throw new Error("sem share");
+    } catch(e) {
+        try { await navigator.clipboard.writeText(url); alert("Link do produto copiado:\n"+url); }
+        catch(_){ prompt("Copie o link do produto:",url); }
+    }
+}
 
 // INICIALIZAÇÃO
 document.addEventListener("DOMContentLoaded", () => {
+    capturarOrigem();
+    trackFutstore("entrou",{pagina:location.pathname,produto_url:new URLSearchParams(location.search).get("produto")||""});
+    document.addEventListener("click", (e)=>{
+        const a = e.target.closest && e.target.closest('a[href*="wa.me/"]');
+        if(!a) return;
+        trackFutstore("cta_whatsapp",{contexto:"link_site"});
+        try {
+            const u = new URL(a.href); const txt = u.searchParams.get("text")||"";
+            if(txt && !txt.includes("Origem:")) { u.searchParams.set("text", txt+"\nOrigem: "+origemTexto()); a.href=u.toString(); }
+        } catch(_){}
+    });
     carregarProdutos();
     carregarCarrinhoStorage();
     atualizarBadgeCarrinho();
@@ -28,6 +99,8 @@ async function carregarProdutos() {
         const res = await fetch("produtos.json");
         catalogo = await res.json();
         renderizarProdutos(catalogo);
+        const slug = new URLSearchParams(location.search).get("produto");
+        if (slug && catalogo.some(p=>p.id===slug)) abrirModalProduto(slug);
         document.getElementById("contador-produtos-vitrine").innerText = `${catalogo.length} itens no catálogo — disponibilidade a confirmar`;
     } catch (e) {
         console.error("Erro ao carregar catálogo:", e);
@@ -89,6 +162,9 @@ function renderizarProdutos(lista) {
                 <div class="flex gap-2 pt-1">
                     <button onclick="abrirModalProduto('${p.id}')" class="flex-1 py-2 rounded-xl bg-white/5 hover:bg-emerald-500 hover:text-black text-slate-200 border border-white/10 text-xs font-bold transition-all flex items-center justify-center gap-1.5">
                         <i data-lucide="eye" class="w-3.5 h-3.5"></i> Ver Manto
+                    </button>
+                    <button onclick="compartilharProduto('${p.id}')" class="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 transition-all" title="Compartilhar link deste produto" aria-label="Compartilhar ${p.nome}">
+                        <i data-lucide="share-2" class="w-4 h-4"></i>
                     </button>
                     <button onclick="adicionarDiretoRapido('${p.id}')" class="p-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black transition-all" title="Adicionar ao Carrinho">
                         <i data-lucide="shopping-bag" class="w-4 h-4"></i>
@@ -223,10 +299,10 @@ function abrirModalProduto(id) {
     const prazoTag = document.getElementById("modal-prod-prazo-tag");
     if (p.pronta_entrega) {
         prazoTag.className = "font-bold text-emerald-400";
-        prazoTag.innerText = "Pronta Entrega (Envio em 24h)";
+        prazoTag.innerText = "Pronta entrega — confirmar disponibilidade e prazo no WhatsApp";
     } else {
         prazoTag.className = "font-bold text-amber-400";
-        prazoTag.innerText = "Sob Encomenda (10 a 15 dias úteis)";
+        prazoTag.innerText = "Sob encomenda — prazo confirmado no WhatsApp antes de pagar";
     }
 
     // Resetar campos de personalização
@@ -246,11 +322,14 @@ function abrirModalProduto(id) {
     document.getElementById("input-calc-cep").value = "";
 
     document.getElementById("modal-produto").classList.remove("hidden");
+    try { const u=new URL(location.href); u.searchParams.set("produto",p.id); history.replaceState(null,"",u); } catch(e){}
+    trackFutstore("viu_produto",{produto_id:p.id,produto_nome:p.nome,time:p.time,valor:p.preco});
     lucide.createIcons();
 }
 
 function fecharModalProduto() {
     document.getElementById("modal-produto").classList.add("hidden");
+    try { const u=new URL(location.href); u.searchParams.delete("produto"); history.replaceState(null,"",u); } catch(e){}
 }
 
 function selecionarVersao(versao) {
@@ -363,6 +442,7 @@ function adicionarDiretoRapido(id) {
     });
 
     salvarCarrinhoStorage();
+    trackFutstore("add_carrinho",{produto_id:p.id,produto_nome:p.nome,valor:p.preco,tamanho:window.futstoreTamanhoRuler||'G',versao:'torcedor'});
     abrirModalCarrinho();
 }
 
@@ -410,6 +490,7 @@ function adicionarAoCarrinhoModal() {
     });
 
     salvarCarrinhoStorage();
+    trackFutstore("add_carrinho",{produto_id:produtoSelecionado.id,produto_nome:produtoSelecionado.nome,valor:precoFinal,tamanho:tamanhoSelecionado,versao:versaoSelecionada});
     fecharModalProduto();
     abrirModalCarrinho();
 }
@@ -505,11 +586,14 @@ function aplicarCupomCarrinho() {
     const codigo = input.value.trim().toUpperCase();
     const statusDiv = document.getElementById("msg-cupom-status");
 
-    if (CUPONS_VALIDOS[codigo]) {
-        cupomAplicado = { codigo, ...CUPONS_VALIDOS[codigo] };
+    if (CUPONS_VALIDOS[codigo] || CUPONS_CANAL[codigo]) {
+        cupomAplicado = { codigo, ...(CUPONS_VALIDOS[codigo]||CUPONS_CANAL[codigo]) };
         statusDiv.classList.remove("hidden");
         statusDiv.className = "text-[11px] text-emerald-400 font-bold";
-        statusDiv.innerText = `✓ Cupom ${codigo} aplicado (10% de desconto pelo sócio ${cupomAplicado.socio})!`;
+        statusDiv.innerText = cupomAplicado.descontoPct > 0
+            ? `✓ Cupom ${codigo} aplicado (${cupomAplicado.descontoPct}% de desconto pelo sócio ${cupomAplicado.socio})!`
+            : `✓ Cupom ${codigo} registrado (${cupomAplicado.socio}). É cupom de indicação/rastreio, sem desconto extra.`;
+        trackFutstore("cupom_aplicado",{cupom_tipo:cupomAplicado.tipo});
     } else {
         cupomAplicado = null;
         statusDiv.classList.remove("hidden");
@@ -534,6 +618,7 @@ function iniciarCheckoutDireto(modo) {
     const totalPix = (subtotal - desconto) * 0.95;
 
     if (modo === 'pix') {
+        trackFutstore("checkout_pix",{valor:totalPix,qtd_itens:carrinho.length});
         document.getElementById("btn-total-pix-dados").innerText = `R$ ${totalPix.toFixed(2).replace('.', ',')}`;
         document.getElementById("checkout-etapa-dados").classList.remove("hidden");
         document.getElementById("checkout-etapa-qrcode").classList.add("hidden");
@@ -557,7 +642,9 @@ function iniciarCheckoutDireto(modo) {
             resumo += `🎟️ *Cupom Aplicado:* ${cupomAplicado.codigo} (${cupomAplicado.socio})\n`;
         }
         resumo += `💰 *Total com Desconto Pix:* R$ ${totalPix.toFixed(2).replace('.', ',')}\n\n`;
+        resumo += `Origem: ${origemTexto()}\n\n`;
         resumo += `Gostaria de informar meus dados de entrega e tirar dúvidas de medidas!`;
+        trackFutstore("cta_whatsapp",{contexto:"carrinho",valor:totalPix,qtd_itens:carrinho.length});
 
         const zapUrl = `https://wa.me/5571996815876?text=${encodeURIComponent(resumo)}`;
         window.open(zapUrl, '_blank');
@@ -624,7 +711,8 @@ function gerarPixComDados() {
         pagamento: "Pix",
         status: "Aguardando comprovante no WhatsApp",
         tipo_op: primeiroItem.personalizado ? "personalizacao" : "pago_separacao",
-        canal: "Site",
+        canal: origemFutstore.utm_source || origemFutstore.ref || "Site",
+        origem: origemTexto(),
         socio: socioResponsavel,
         cupom: cupomCodigo
     };
@@ -674,7 +762,8 @@ function salvarNovoPedidoNoPainel(pedido) {
 
 function enviarComprovanteZap() {
     if (!pedidoAtualGerado) return;
-    const msg = `Olá, Davi/Ruan/Guilherme! Acabei de realizar o pagamento Pix do pedido #${pedidoAtualGerado.id} no valor de R$ ${pedidoAtualGerado.valor.toFixed(2).replace('.', ',')}!\n\nCliente: ${pedidoAtualGerado.cliente}\nWhatsApp: ${pedidoAtualGerado.whatsapp}\nEndereço: ${pedidoAtualGerado.endereco} (CEP: ${pedidoAtualGerado.cep})\n\nSegue o comprovante em anexo!`;
+    const msg = `Olá, Davi/Ruan/Guilherme! Acabei de realizar o pagamento Pix do pedido #${pedidoAtualGerado.id} no valor de R$ ${pedidoAtualGerado.valor.toFixed(2).replace('.', ',')}!\n\nCliente: ${pedidoAtualGerado.cliente}\nWhatsApp: ${pedidoAtualGerado.whatsapp}\nEndereço: ${pedidoAtualGerado.endereco} (CEP: ${pedidoAtualGerado.cep})\nOrigem: ${origemTexto()}\n\nSegue o comprovante em anexo!`;
+    trackFutstore("cta_whatsapp",{contexto:"comprovante_pix",valor:pedidoAtualGerado.valor});
     window.open(`https://wa.me/5571996815876?text=${encodeURIComponent(msg)}`, '_blank');
 }
 
@@ -703,7 +792,8 @@ function comprarViaWhatsAppDireto() {
         msg += `• Personalização Silk: ${nome} #${num} (${patch})\n`;
     }
 
-    msg += `\nPode me passar o prazo para o meu CEP?`;
+    msg += `\nOrigem: ${origemTexto()}\nLink: ${linkProduto(produtoSelecionado)}\n\nPode me passar o prazo para o meu CEP?`;
+    trackFutstore("cta_whatsapp",{contexto:"produto",produto_id:produtoSelecionado.id,produto_nome:produtoSelecionado.nome});
     window.open(`https://wa.me/5571996815876?text=${encodeURIComponent(msg)}`, '_blank');
 }
 
@@ -859,3 +949,27 @@ function fecharModalInstitucional() {
     document.getElementById("modal-institucional").classList.add("hidden");
 }
 
+
+
+// QUIZ RÁPIDO DE TAMANHO (sem coletar dado sensível; só faixa escolhida na tela)
+function calcularQuizTamanho(){
+    const peso = document.querySelector('input[name="quiz-peso"]:checked');
+    const altura = document.querySelector('input[name="quiz-altura"]:checked');
+    const caimento = document.querySelector('input[name="quiz-caimento"]:checked');
+    const out = document.getElementById("quiz-resultado");
+    if(!peso || !altura || !caimento){ out.classList.remove("hidden"); out.innerHTML = "Escolhe as 3 opções pra eu recomendar teu tamanho."; return; }
+    let idx = Number(peso.value); // 0=P ... 4=EGG pela faixa de peso do guia
+    if (altura.value === "alto" && idx < 4) idx += 0; // altura alta: mantém, mas avisa comprimento
+    if (caimento.value === "folgado" && idx < 4) idx += 1;
+    if (caimento.value === "justo" && idx > 0) idx -= 0; // justo não reduz: versão jogador já é slim
+    const tamanhos = ["P","M","G","GG","EGG"];
+    const tam = tamanhos[idx];
+    const ruler = document.getElementById("nix-ruler");
+    if (ruler){ ruler.value = idx; ruler.dispatchEvent(new Event("input",{bubbles:true})); }
+    window.futstoreTamanhoRuler = tam;
+    const avisoAltura = altura.value === "alto" ? " Como tu é alto, confirma o comprimento no WhatsApp antes de fechar." : "";
+    const avisoCaimento = caimento.value === "justo" ? " Pra caimento mais justo, a versão jogador (+R$ 20) é mais slim que a torcedor." : "";
+    out.classList.remove("hidden");
+    out.innerHTML = `<strong class="text-emerald-400 text-base">Teu tamanho provável: ${tam}</strong><br><span class="text-slate-300">Já deixei a régua em ${tam}. É recomendação pela faixa de peso do guia, não medida exata.${avisoAltura}${avisoCaimento}</span><div class="flex flex-wrap gap-2 mt-3"><a href="#vitrine" class="px-4 py-2.5 rounded-xl bg-emerald-500 text-black font-extrabold text-xs">Ver mantos no ${tam}</a><a target="_blank" href="https://wa.me/5571996815876?text=${encodeURIComponent('Olá! Fiz o quiz de tamanho da FutStore e deu '+tam+'. Pode confirmar minhas medidas? Origem: '+origemTexto())}" class="px-4 py-2.5 rounded-xl bg-white/10 text-white font-bold text-xs">Confirmar no WhatsApp</a></div>`;
+    trackFutstore("quiz_tamanho",{tamanho_recomendado:tam});
+}
