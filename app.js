@@ -42,6 +42,8 @@ function aplicarTravaVendas() {
         btn.innerHTML = "Vendas pausadas";
     });
     document.querySelectorAll("#modal-checkout-pix input, #modal-checkout-pix button[type=submit]").forEach((el) => { el.disabled = true; });
+    const pixLinha = document.getElementById("modal-prod-pix-linha");
+    if (pixLinha) pixLinha.innerHTML = "<strong class=\"text-amber-300\">Vendas pausadas</strong> — preço de vitrine, sem pedidos no momento";
     const ctaFixo = document.getElementById("nix-cta");
     if (ctaFixo) ctaFixo.textContent = "Vendas pausadas · ver os mantos";
     const cupom = document.getElementById("input-cupom-carrinho");
