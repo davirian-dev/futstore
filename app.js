@@ -1,6 +1,73 @@
 // FUTSTORE BRASIL
 if (typeof window !== "undefined" && !window.lucide) window.lucide = { createIcons() {} };
 
+// TRAVA DE VENDAS (23/12/2026): interruptor único em index.html
+// (window.FUTSTORE_VENDAS_ATIVAS). Pausado por decisão do Davi: vitrine fica,
+// nenhum caminho chega em checkout/Pix/pedido. Religar = true + deploy, com OK dele.
+const VENDAS_ATIVAS = typeof window !== "undefined" && window.FUTSTORE_VENDAS_ATIVAS === true;
+const AVISO_VENDAS_PAUSADAS = "Vendas pausadas no momento. A vitrine continua no ar pra tu conhecer os mantos, mas não estamos aceitando pedidos nem pagamentos agora — sem data prometida pra voltar.";
+function vendasPausadas() { return !VENDAS_ATIVAS; }
+function bloquearSePausado() {
+    if (VENDAS_ATIVAS) return false;
+    try { trackFutstore("venda_pausada_bloqueada", {}); } catch (e) {}
+    alert(AVISO_VENDAS_PAUSADAS);
+    return true;
+}
+function aplicarTravaVendas() {
+    if (VENDAS_ATIVAS) return;
+    document.documentElement.classList.add("vendas-pausadas");
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute("content", "FutStore Brasil: vitrine de camisas padrão tailandês (peças inspiradas, sem licença oficial). Vendas pausadas no momento — sem pedidos nem pagamentos.");
+    const top = document.getElementById("top-announcement-bar");
+    if (top) {
+        top.className = "bg-amber-400 text-black py-2.5 px-4 text-[11px] sm:text-xs font-black tracking-wide flex items-center justify-center shadow-md text-center";
+        top.innerHTML = "<span>Vendas pausadas no momento — vitrine aberta, sem pedidos nem pagamentos. Sem data prometida pra voltar.</span>";
+    }
+    const sub = document.querySelector(".nix-sub");
+    if (sub) sub.textContent = "Padrão tailandês, escudo bordado e caimento atlético. Peças inspiradas — não são produtos oficiais licenciados. Vendas pausadas no momento: dá pra conhecer os mantos, mas não estamos aceitando pedidos.";
+    document.querySelectorAll(".nix-spec").forEach((el) => {
+        if (/Pix/.test(el.textContent)) el.innerHTML = "<b>Pausado</b><span>vendas temporariamente pausadas</span>";
+        if (/Frete/.test(el.textContent)) el.innerHTML = "<b>Frete</b><span>volta a ser combinado quando as vendas reabrirem</span>";
+    });
+    const heroBtn = document.querySelector("button[onclick*=\"como-comprar\"]");
+    if (heroBtn) heroBtn.textContent = "Vendas pausadas";
+    // Botões estáticos de compra/checkout/Pix: desabilita e rotula.
+    const compraRe = /adicionarAoCarrinhoModal|comprarViaWhatsAppDireto|iniciarCheckoutDireto|gerarPixComDados|copiarPixChave|enviarComprovanteZap|aplicarCupomCarrinho/;
+    document.querySelectorAll("button[onclick]").forEach((btn) => {
+        if (!compraRe.test(btn.getAttribute("onclick") || "")) return;
+        btn.disabled = true;
+        btn.setAttribute("aria-disabled", "true");
+        btn.classList.remove("pulse-glow");
+        btn.classList.add("opacity-50", "cursor-not-allowed");
+        btn.innerHTML = "Vendas pausadas";
+    });
+    document.querySelectorAll("#modal-checkout-pix input, #modal-checkout-pix button[type=submit]").forEach((el) => { el.disabled = true; });
+    const ctaFixo = document.getElementById("nix-cta");
+    if (ctaFixo) ctaFixo.textContent = "Vendas pausadas · ver os mantos";
+    const cupom = document.getElementById("input-cupom-carrinho");
+    if (cupom) { cupom.disabled = true; cupom.placeholder = "Vendas pausadas"; }
+    // Aviso dentro do carrinho (carrinho antigo salvo continua visível, sem checkout).
+    const cartFooter = document.querySelector("#modal-carrinho .border-t");
+    if (cartFooter && !document.getElementById("aviso-vendas-pausadas-carrinho")) {
+        const aviso = document.createElement("div");
+        aviso.id = "aviso-vendas-pausadas-carrinho";
+        aviso.className = "mb-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs leading-relaxed";
+        aviso.textContent = AVISO_VENDAS_PAUSADAS;
+        cartFooter.prepend(aviso);
+    }
+    // Seções que descrevem o fluxo de compra ganham o aviso na frente.
+    document.querySelectorAll(".nix-sec").forEach((sec) => {
+        const h = sec.querySelector("h2");
+        if (!h || !/Como pedir|Por que a FutStore/.test(h.textContent)) return;
+        if (sec.querySelector(".aviso-vendas-pausadas")) return;
+        const aviso = document.createElement("p");
+        aviso.className = "aviso-vendas-pausadas";
+        aviso.style.cssText = "margin:10px 0;padding:12px 14px;border-radius:14px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);color:#fde68a;font-size:14px;line-height:1.55";
+        aviso.textContent = AVISO_VENDAS_PAUSADAS + " O passo a passo abaixo volta a valer quando a loja reabrir.";
+        h.after(aviso);
+    });
+}
+
 let catalogo = [];
 let produtoSelecionado = null;
 let versaoSelecionada = 'torcedor'; // 'torcedor' (+0) ou 'jogador' (+20)
@@ -183,6 +250,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if(txt && !txt.includes("Origem:")) { u.searchParams.set("text", txt+"\nOrigem: "+origemTexto()); a.href=u.toString(); }
         } catch(_){}
     });
+    aplicarTravaVendas();
     carregarProdutos();
     carregarFichaTorcedor();
     renderizarOfertasAfiliadas();
@@ -229,7 +297,11 @@ function renderizarProdutos(lista) {
                 <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-black/75 backdrop-blur-md text-[11px] font-bold text-emerald-400 border border-white/10">
                     ${p.tag}
                 </span>
-                ${p.pronta_entrega ? `
+                ${vendasPausadas() ? `
+                    <span class="absolute top-10 sm:top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-amber-400 text-black text-[11px] font-black uppercase tracking-wide">
+                        Vendas pausadas
+                    </span>
+                ` : p.pronta_entrega ? `
                     <span class="absolute top-10 sm:top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-emerald-500 text-black text-[11px] font-black uppercase tracking-wide">
                         Pronta Entrega
                     </span>
@@ -253,7 +325,7 @@ function renderizarProdutos(lista) {
                         <span class="text-base sm:text-lg font-heading font-black text-emerald-400">R$ ${p.preco.toFixed(2).replace('.', ',')}</span>
                     </div>
                     <div class="text-[11px] text-slate-300 font-medium">
-                        R$ ${precoPix} à vista no <strong class="text-emerald-400">Pix</strong> (5% OFF)
+                        ${vendasPausadas() ? '<strong class="text-amber-300">Vendas pausadas</strong> — sem pedidos no momento' : `R$ ${precoPix} à vista no <strong class="text-emerald-400">Pix</strong> (5% OFF)`}
                     </div>
                 </div>
 
@@ -264,9 +336,9 @@ function renderizarProdutos(lista) {
                     <button onclick="compartilharProduto('${p.id}')" class="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 transition-all" title="Compartilhar link deste produto" aria-label="Compartilhar ${p.nome}">
                         <i data-lucide="share-2" class="w-4 h-4"></i>
                     </button>
-                    <button onclick="adicionarDiretoRapido('${p.id}')" class="p-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black transition-all" title="Adicionar ao Carrinho">
-                        <i data-lucide="shopping-bag" class="w-4 h-4"></i>
-                    </button>
+                    ${vendasPausadas()
+                        ? '<button disabled aria-disabled="true" class="p-2 rounded-xl bg-white/10 text-slate-400 cursor-not-allowed" title="Vendas pausadas"><i data-lucide="pause-circle" class="w-4 h-4"></i></button>'
+                        : `<button onclick="adicionarDiretoRapido('${p.id}')" class="p-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black transition-all" title="Adicionar ao Carrinho"><i data-lucide="shopping-bag" class="w-4 h-4"></i></button>`}
                 </div>
             </div>
         `;
@@ -404,7 +476,10 @@ function abrirModalProduto(id) {
 
     // Prazo
     const prazoTag = document.getElementById("modal-prod-prazo-tag");
-    if (p.pronta_entrega) {
+    if (vendasPausadas()) {
+        prazoTag.className = "font-bold text-amber-300";
+        prazoTag.innerText = "Vendas pausadas — sem pedidos nem pagamentos no momento";
+    } else if (p.pronta_entrega) {
         prazoTag.className = "font-bold text-emerald-400";
         prazoTag.innerText = "Pronta entrega — confirmar disponibilidade e prazo no WhatsApp";
     } else {
@@ -496,6 +571,13 @@ function atualizarPrecoModal() {
 
 // FRETE: sem consulta a transportadora no site; valor/prazo confirmados no WhatsApp.
 function calcularFreteRapido() {
+    if (vendasPausadas()) {
+        const resDiv = document.getElementById("resultado-frete-rapido");
+        resDiv.classList.remove("hidden");
+        resDiv.className = "text-[11px] p-2.5 rounded-lg bg-amber-500/10 text-amber-200 border border-amber-500/20";
+        resDiv.innerText = AVISO_VENDAS_PAUSADAS;
+        return;
+    }
     const cep = document.getElementById("input-calc-cep").value.replace(/\D/g, '');
     const resDiv = document.getElementById("resultado-frete-rapido");
     resDiv.classList.remove("hidden");
@@ -532,6 +614,7 @@ function atualizarBadgeCarrinho() {
 }
 
 function adicionarDiretoRapido(id) {
+    if (bloquearSePausado()) return;
     const p = catalogo.find(item => item.id === id);
     if (!p) return;
 
@@ -554,6 +637,7 @@ function adicionarDiretoRapido(id) {
 }
 
 function adicionarAoCarrinhoModal() {
+    if (bloquearSePausado()) return;
     if (!produtoSelecionado) return;
 
     let precoFinal = produtoSelecionado.preco;
@@ -689,6 +773,7 @@ function atualizarTotaisCarrinho(subtotal) {
 
 // 8. CUPONS DE DESCONTO DOS SÓCIOS
 function aplicarCupomCarrinho() {
+    if (bloquearSePausado()) return;
     const input = document.getElementById("input-cupom-carrinho");
     const codigo = input.value.trim().toUpperCase();
     const statusDiv = document.getElementById("msg-cupom-status");
@@ -715,6 +800,7 @@ function aplicarCupomCarrinho() {
 let pedidoAtualGerado = null;
 
 function iniciarCheckoutDireto(modo) {
+    if (bloquearSePausado()) return;
     if (carrinho.length === 0) {
         alert("Adicione pelo menos um manto ao carrinho para continuar.");
         return;
@@ -762,6 +848,7 @@ function iniciarCheckoutDireto(modo) {
 
 // Pix copia-e-cola (EMV/BR Code) com tamanhos corretos e CRC16-CCITT.
 function montarPixCopiaCola(valor, txid) {
+    if (vendasPausadas()) return ""; // trava: sem payload Pix com vendas pausadas
     const campo = (id, v) => id + String(v.length).padStart(2, '0') + v;
     const chave = "futstore.brasil.financeiro@gmail.com";
     const conta = campo('00', 'br.gov.bcb.pix') + campo('01', chave);
@@ -780,6 +867,7 @@ function montarPixCopiaCola(valor, txid) {
 }
 
 function gerarPixComDados() {
+    if (bloquearSePausado()) return;
     const nome = document.getElementById("chk-nome").value.trim();
     const whatsapp = document.getElementById("chk-whatsapp").value.trim().replace(/\D/g, '');
     const cpf = document.getElementById("chk-cpf").value.trim();
@@ -846,6 +934,7 @@ function gerarPixComDados() {
 }
 
 function salvarNovoPedidoNoPainel(pedido) {
+    if (vendasPausadas()) return; // trava: nenhum pedido novo com vendas pausadas
     let pedidosAtuais = [];
     const local = localStorage.getItem("futstore_pedidos_admin");
     if (local) {
@@ -869,6 +958,7 @@ function salvarNovoPedidoNoPainel(pedido) {
 }
 
 function enviarComprovanteZap() {
+    if (bloquearSePausado()) return;
     if (!pedidoAtualGerado) return;
     const msg = `Olá, Davi/Ruan/Guilherme! Acabei de realizar o pagamento Pix do pedido #${pedidoAtualGerado.id} no valor de R$ ${pedidoAtualGerado.valor.toFixed(2).replace('.', ',')}!\n\nCliente: ${pedidoAtualGerado.cliente}\nWhatsApp: ${pedidoAtualGerado.whatsapp}\nEndereço: ${pedidoAtualGerado.endereco} (CEP: ${pedidoAtualGerado.cep})\n${fichaTexto() ? fichaTexto()+"\n" : ""}Origem: ${origemTexto()}\n\nSegue o comprovante em anexo!`;
     trackFutstore("cta_whatsapp",{contexto:"comprovante_pix",valor:pedidoAtualGerado.valor});
@@ -880,6 +970,7 @@ function fecharModalPix() {
 }
 
 function copiarPixChave() {
+    if (bloquearSePausado()) return;
     const codigo = window.__futstorePixPayload || "";
     if (!codigo) { alert("Gere o Pix primeiro."); return; }
     navigator.clipboard.writeText(codigo).then(() => {
@@ -889,6 +980,7 @@ function copiarPixChave() {
 }
 
 function comprarViaWhatsAppDireto() {
+    if (bloquearSePausado()) return;
     if (!produtoSelecionado) return;
     const checkPers = document.getElementById("check-personalizar").checked;
     let msg = `Olá! Gostaria de comprar o seguinte manto:\n\n*${produtoSelecionado.nome}*\n• Tamanho: ${tamanhoSelecionado}\n• Versão: ${versaoSelecionada}\n`;
@@ -985,6 +1077,8 @@ function abrirModalInstitucional(tipo) {
                 </div>
             </div>
         `;
+    } else if (tipo === 'como-comprar' && vendasPausadas()) {
+        html = `<div class="space-y-4"><div class="flex items-center gap-2 text-amber-300 font-bold text-base font-heading"><i data-lucide="pause-circle" class="w-5 h-5"></i> Vendas pausadas</div><p class="text-xs text-slate-300 leading-relaxed">${AVISO_VENDAS_PAUSADAS}</p><p class="text-xs text-slate-300 leading-relaxed">A vitrine continua aberta pra tu conhecer os mantos e conferir medidas. Quando as vendas voltarem, o passo a passo de compra aparece aqui de novo.</p></div>`;
     } else if (tipo === 'como-comprar') {
         html = `<div class="space-y-4"><div class="flex items-center gap-2 text-emerald-400 font-bold text-base font-heading"><i data-lucide="shopping-bag" class="w-5 h-5"></i> Como Comprar</div><ol class="space-y-3 text-xs text-slate-300 list-decimal list-inside leading-relaxed"><li>Escolha a peça, versão e tamanho e adicione ao carrinho.</li><li>Personalização nome/número: +R$ 25. Patch de manga: +R$ 15. Versão jogador: +R$ 20.</li><li>Confirme disponibilidade, frete e prazo no WhatsApp — frete não está incluso no total do site.</li><li>Pague no Pix com 5% OFF (QR ou copia e cola) e envie o comprovante no WhatsApp. Sem cartão/parcelamento e sem combo automático no site.</li></ol><p class="text-xs text-amber-300">Peças inspiradas em padrão tailandês, sem licença oficial de clubes, seleções ou ligas.</p></div>`;
     } else if (tipo === 'faq') {

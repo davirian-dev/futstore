@@ -10,6 +10,12 @@
     (function(){var l=false;function load(){if(l)return;l=true;var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=GTM-WW9ZW6DM';document.head.appendChild(s);}['pointerdown','keydown','touchstart','scroll'].forEach(function(e){addEventListener(e,load,{once:true,passive:true});});if('requestIdleCallback' in window){requestIdleCallback(load,{timeout:2500});}else{setTimeout(load,2000);}})();
   </script>
     <meta charset="UTF-8">
+    <script>
+      // INTERRUPTOR ÚNICO DE VENDAS DA FUTSTORE (decisão do Davi em 23/12/2026: PAUSAR).
+      // false = vitrine no ar, checkout/Pix/compra desligados com aviso honesto.
+      // Religar SÓ com OK do Davi: trocar para true nesta linha e publicar (deploy).
+      window.FUTSTORE_VENDAS_ATIVAS = false;
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FutStore Brasil • Camisas de Time, Retrô & Streetwear Esportivo</title>
     <meta name="description" content="Camisas de time padrão tailandês com personalização de nome e número (+R$ 25). Peças inspiradas, sem licença oficial de clubes. Pix com 5% OFF; frete e prazo confirmados no WhatsApp antes do pagamento.">
@@ -1176,7 +1182,7 @@
         document.getElementById('nix-sz-now').textContent=s;
         document.querySelectorAll('#nix-marks b').forEach(function(m,i){m.classList.toggle('on',i==r.value);});
         var c=document.getElementById('nix-cta');
-        if(c) c.textContent='Pedir meu manto · tamanho '+s;
+        if(c) c.textContent=(window.FUTSTORE_VENDAS_ATIVAS===true)?('Pedir meu manto · tamanho '+s):'Vendas pausadas · ver os mantos';
         if(typeof selecionarTamanho==='function') selecionarTamanho(s);
       }
       r.addEventListener('input',upd); upd();
