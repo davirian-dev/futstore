@@ -323,6 +323,7 @@ function buscarProdutos(termo) {
         dropdown.classList.add("hidden");
         dropdown.innerHTML = "";
         if (btnLimpar) btnLimpar.classList.add("hidden");
+        if (window.innerWidth < 768) renderizarProdutos(catalogo);
         return;
     }
 
@@ -334,6 +335,14 @@ function buscarProdutos(termo) {
         p.categoria.toLowerCase().includes(q) ||
         p.descricao.toLowerCase().includes(q)
     );
+
+    // No celular o dropdown fica dentro do header oculto (hidden md:block):
+    // filtra a vitrine direto pra busca mostrar resultado.
+    if (window.innerWidth < 768) {
+        document.getElementById("titulo-vitrine").innerText = `Resultados para "${termo}"`;
+        renderizarProdutos(resultados);
+        return;
+    }
 
     dropdown.classList.remove("hidden");
 
