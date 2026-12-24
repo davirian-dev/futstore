@@ -274,6 +274,26 @@
     body.lgpd-open .nix-cta-fixed,body.lgpd-open #live-social-proof{display:none!important}
     @media(max-width:759px){.nix-hero{padding-top:4px}.nix-hero h1{margin:10px 0}.nix-ctas{margin-top:14px}}
 
+    /* Alvos de toque >=44px (23/12/2026, padrao lote 3): so pointer coarse,
+       desenho no mouse intacto. Radio/checkbox 24px = piso AA (44 deformaria
+       a linha); o label clicavel em volta fica >=44. Link inline no texto do
+       cookie = excecao AA, fica como esta. Venda pausada nao muda aqui. */
+    @media (pointer:coarse){
+      button,[role="button"]{min-height:44px}
+      /* min-width so em botao de icone: global quebraria o shrink do flex
+         das categorias (texto sobreposto, visto no print) */
+      header button:not(.nav-btn),#grid-produtos button[aria-label^="Compartilhar"]{min-width:44px}
+      button[onclick^="fecharModal"],button[onclick^="removerItemCarrinho"]{min-width:44px}
+      #lgpd-accept,#lgpd-decline{min-height:44px}
+      .nav-btn{min-height:44px}
+      header a,footer a,footer button{min-height:44px;min-width:44px}
+      header a{display:inline-flex;align-items:center}
+      input:not([type="radio"]):not([type="checkbox"]):not([type="range"]):not([type="hidden"]),select,textarea{min-height:44px}
+      input[type="radio"],input[type="checkbox"]{width:24px;height:24px;flex:none;vertical-align:middle}
+      label:has(>input[type="radio"]),label:has(>input[type="checkbox"]){min-height:44px}
+      h3[onclick]{min-height:44px;padding-top:6px;padding-bottom:6px}
+    }
+
     </style>
 </head>
 <body class="text-slate-100 min-h-screen flex flex-col justify-between selection:bg-emerald-500 selection:text-black bg-grain-overlay">
