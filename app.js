@@ -18,6 +18,16 @@ function aplicarTravaVendas() {
     document.documentElement.classList.add("vendas-pausadas");
     const meta = document.querySelector('meta[name="description"]');
     if (meta) meta.setAttribute("content", "FutStore Brasil: vitrine de camisas padrão tailandês (peças inspiradas, sem licença oficial). Vendas pausadas no momento — sem pedidos nem pagamentos.");
+    // OG/Twitter também: link compartilhado não pode prometer Pix com venda pausada.
+    document.querySelectorAll('meta[property="og:description"], meta[name="twitter:description"]').forEach((m) => {
+        m.setAttribute("content", "Vitrine de camisas padrão tailandês, peças inspiradas sem licença oficial. Vendas pausadas — sem pedidos nem pagamentos.");
+    });
+    // Qualquer folha visível prometendo 5% OFF vira aviso de pausa (volta sozinho ao religar).
+    document.querySelectorAll("div, p, span, h3, li").forEach((el) => {
+        if (el.children.length === 0 && /5% OFF/.test(el.textContent || "")) {
+            el.textContent = "Vendas pausadas no momento";
+        }
+    });
     const top = document.getElementById("top-announcement-bar");
     if (top) {
         top.className = "bg-amber-400 text-black py-2.5 px-4 text-[11px] sm:text-xs font-black tracking-wide flex items-center justify-center shadow-md text-center";
