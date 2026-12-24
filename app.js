@@ -77,12 +77,22 @@ let tamanhoSelecionado = 'G';
 let carrinho = [];
 let cupomAplicado = null;
 
-const CUPONS_VALIDOS = {
-    "DAVI10": { descontoPct: 10, socio: "Davi", tipo: "socio" },
-    "RUAN10": { descontoPct: 10, socio: "Ruan", tipo: "socio" },
-    "GUILHERME10": { descontoPct: 10, socio: "Guilherme", tipo: "socio" }
+// Cupons de socio (desconto): o codigo em texto puro NAO fica mais no JS
+// publico (24/12/2026). Aqui so o hash SHA-256 de "FUTSTORE-CUPOM-V1:"+codigo;
+// a validacao em aplicarCupomCarrinho() calcula o hash do que foi digitado.
+// ATENCAO: os codigos antigos ficaram publicos ate 24/12/2026 (JS ao vivo e
+// historico do repo) — trate como vazados e ROTACIONE antes de reabrir a
+// venda. Hash esconde da leitura casual, nao de forca bruta offline em codigo
+// curto/adivinhavel; a correcao definitiva e validar cupom no servidor.
+const CUPONS_SOCIO_HASH = {
+    "c778b64c3bf3b0d99dd1a8ad1a4430da70dc548c508e3461e0c979c5447d55fd": { descontoPct: 10, socio: "Davi", tipo: "socio" },
+    "bccc057982ae60bd92e5a32d67d3bcd086e6e2cad6b3df23b4b2da7a937457f1": { descontoPct: 10, socio: "Ruan", tipo: "socio" },
+    "03505f83b038bc8075c4835eaef8d9977a1af965cfa9d425c5bc701d1d15966e": { descontoPct: 10, socio: "Guilherme", tipo: "socio" }
 };
-// Cupons de canal: SÓ rastreio (0% de desconto). Desconto novo é decisão comercial separada.
+// Cupons de canal: SO rastreio (0% de desconto), publicos por desenho — vao na
+// URL (?ref=...) dos links de divulgacao, nao sao segredo. Desconto novo e
+// decisao comercial separada; se um dia derem desconto, saem daqui e viram
+// hash/servidor igual aos de socio.
 const CUPONS_CANAL = {
     "FUTGAMER": { descontoPct: 0, socio: "FutGamer", tipo: "canal" },
     "YOUTUBE": { descontoPct: 0, socio: "YouTube", tipo: "canal" },
@@ -774,14 +784,23 @@ function atualizarTotaisCarrinho(subtotal) {
 }
 
 // 8. CUPONS DE DESCONTO DOS SÓCIOS
-function aplicarCupomCarrinho() {
+async function hashCupomSocio(codigo) {
+    if (!window.crypto || !crypto.subtle || !crypto.subtle.digest) return null;
+    const dados = new TextEncoder().encode("FUTSTORE-CUPOM-V1:" + codigo);
+    const buf = await crypto.subtle.digest("SHA-256", dados);
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function aplicarCupomCarrinho() {
     if (bloquearSePausado()) return;
     const input = document.getElementById("input-cupom-carrinho");
     const codigo = input.value.trim().toUpperCase();
     const statusDiv = document.getElementById("msg-cupom-status");
 
-    if (CUPONS_VALIDOS[codigo] || CUPONS_CANAL[codigo]) {
-        cupomAplicado = { codigo, ...(CUPONS_VALIDOS[codigo]||CUPONS_CANAL[codigo]) };
+    const hashSocio = CUPONS_CANAL[codigo] ? null : await hashCupomSocio(codigo);
+    const cupomSocio = hashSocio ? CUPONS_SOCIO_HASH[hashSocio] : null;
+    if (cupomSocio || CUPONS_CANAL[codigo]) {
+        cupomAplicado = { codigo, ...(cupomSocio||CUPONS_CANAL[codigo]) };
         statusDiv.classList.remove("hidden");
         statusDiv.className = "text-[11px] text-emerald-400 font-bold";
         statusDiv.innerText = cupomAplicado.descontoPct > 0
