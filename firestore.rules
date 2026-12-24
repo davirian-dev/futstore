@@ -1,52 +1,37 @@
 rules_version = '2';
 
 // FutStore — colecao futstore_pedidos
-// ATENCAO: o projeto Firebase e compartilhado com outros apps do Davi.
-// NAO substitua as regras do projeto inteiro por este arquivo sem revisar:
-// mescle o bloco match /futstore_pedidos abaixo nas regras existentes e
-// mantenha as regras das outras colecoes. Passo a passo em docs/SEGURANCA-PAINEL.md.
+// Estado em 24/12/2026: vendas PAUSADAS por decisao do Davi (vitrine no ar,
+// checkout desabilitado) e ainda nao existem UIDs reais de socios no
+// Firebase Auth. Por isso a regra abaixo e FECHADA para qualquer cliente:
+// ninguem le, lista, cria, altera ou apaga pedidos pelo site/app.
+// Administracao, se precisar, so pelo Firebase Console (que ignora regras).
 //
-// Antes de publicar: troque os UIDs de exemplo pelos UIDs reais dos socios
-// (Firebase Console > Authentication > Users). Sem isso, ninguem le os pedidos
-// pelo painel (falha fechada, de proposito).
+// ATENCAO: o projeto Firebase (davirianapps) e compartilhado com outros
+// apps do Davi. NAO substitua as regras do projeto inteiro por este arquivo
+// sem revisar: mescle o bloco match /futstore_pedidos abaixo nas regras
+// existentes e mantenha as regras das outras colecoes.
+// Passo a passo em docs/SEGURANCA-PAINEL.md.
+//
+// Para REABRIR vendas no futuro (nesta ordem):
+// 1. Firebase Console > Authentication: ativar e-mail/senha e criar um
+//    usuario para cada socio, anotando o UID de cada um.
+// 2. Trocar o bloco abaixo por: leitura/alteracao/exclusao somente para
+//    request.auth.uid dentro da lista de UIDs reais dos socios, e criacao
+//    publica apenas de resumo de pedido validado (sem nome, WhatsApp, CPF,
+//    CEP ou endereco — hasOnly com os campos id, data, periodo, item,
+//    tamanho, personalizado, estampa, valor, cmv, taxas, pagamento, status,
+//    tipo_op, canal, socio, cupom; id no formato FUT-<numero> igual ao id
+//    do documento; valor numerico entre 0 e 10000).
+// 3. Publicar, provar HTTP 403 sem login e so entao religar o checkout.
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function ehSocio() {
-      return request.auth != null
-        && request.auth.uid in [
-          'SUBSTITUIR_UID_SOCIO_1',
-          'SUBSTITUIR_UID_SOCIO_2',
-          'SUBSTITUIR_UID_SOCIO_3'
-        ];
-    }
-
-    // Checkout publico so pode CRIAR resumo de pedido SEM dado pessoal.
-    // Nome, WhatsApp, CPF, CEP e endereco sao proibidos (hasOnly) e seguem
-    // apenas na conversa do WhatsApp da loja.
-    function pedidoResumoValido(id) {
-      let d = request.resource.data;
-      return d.keys().hasOnly([
-          'id', 'data', 'periodo', 'item', 'tamanho', 'personalizado',
-          'estampa', 'valor', 'cmv', 'taxas', 'pagamento', 'status',
-          'tipo_op', 'canal', 'socio', 'cupom'
-        ])
-        && d.keys().hasAll(['id', 'data', 'item', 'valor', 'status', 'socio'])
-        && d.id == id
-        && d.id is string && d.id.matches('FUT-[0-9]+')
-        && d.data is string && d.data.size() <= 32
-        && d.item is string && d.item.size() > 0 && d.item.size() <= 500
-        && d.valor is number && d.valor > 0 && d.valor < 10000
-        && d.status is string && d.status.size() <= 80
-        && d.socio is string && d.socio.size() <= 40;
-    }
-
     match /futstore_pedidos/{pedidoId} {
-      // Criacao publica apenas do resumo validado acima.
-      allow create: if pedidoResumoValido(pedidoId);
-      // Leitura/listagem/alteracao/exclusao: somente socios autenticados.
-      allow read, update, delete: if ehSocio();
+      // Fechado para qualquer cliente enquanto a venda esta pausada e nao
+      // ha UIDs reais de socios. Nem leitura anonima, nem criacao publica.
+      allow read, write: if false;
     }
 
     // Sem catch-all aqui de proposito: as demais colecoes do projeto

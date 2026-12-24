@@ -1,62 +1,93 @@
 # Segurança do Painel dos Sócios — FutStore
 
-Correção de 18/12/2026. O PIN antigo ficava no código público: **trate os PINs
-antigos como vazados**. Não reutilize nenhum deles como senha em lugar nenhum.
+Correção de 18/12/2026, atualizada em 24/12/2026. O PIN antigo ficava no
+código público: **trate os PINs antigos como vazados**. Não reutilize nenhum
+deles como senha em lugar nenhum.
 
-O que o código já faz agora:
+## Estado atual (24/12/2026)
 
+- **Vendas pausadas** por decisão do Davi (23/12/2026): vitrine no ar,
+  checkout/Pix desabilitados (`FUTSTORE_VENDAS_ATIVAS = false`).
 - Painel sem PIN, sem pedidos fictícios e sem flag de acesso no navegador.
-- Login de verdade com Firebase Auth (e-mail/senha) em `/painel`.
-- Checkout grava na nuvem só o resumo do pedido (item, valor, sócio, status).
-  Nome, WhatsApp, CPF, CEP e endereço **não** são gravados no site/Firestore;
-  seguem só na mensagem de comprovante do WhatsApp da loja.
-- CPF virou opcional no checkout.
+  Login preparado com Firebase Auth (e-mail/senha) em `/painel`.
+- Checkout, quando ativo, grava na nuvem só o resumo do pedido (item, valor,
+  sócio, status). Nome, WhatsApp, CPF, CEP e endereço **não** são gravados
+  no site/Firestore; seguem só na conversa do WhatsApp da loja.
+- **Achado da revisão cruzada (23–24/12/2026):** a coleção
+  `futstore_pedidos` ainda respondia **leitura anônima** (GET sem
+  credenciais retornou HTTP 200; na conferência de 24/12 a coleção estava
+  vazia, nenhum dado de pedido foi exposto nessa checagem). As regras deste
+  repo nunca foram publicadas no console — arquivo no repo não muda nada
+  sozinho.
+- Como ainda **não existem UIDs reais de sócios** no Firebase Auth e a
+  venda está pausada, `firestore.rules` agora é **fechada para qualquer
+  cliente** (`allow read, write: if false` em `futstore_pedidos`).
+  Administração, se precisar, só pelo Firebase Console.
 
-## O que o Davi precisa fazer no console do Firebase (uma vez)
+## Publicar o fechamento (uma vez, ~2 minutos no console)
 
-Projeto: o mesmo do `firebaseConfig` do site (compartilhado com outros apps —
-cuidado para não mexer nas regras/usuários dos outros projetos).
+Projeto: `davirianapps`, o mesmo do `firebaseConfig` do site — é
+**compartilhado com outros apps**, cuidado para não mexer nas regras dos
+outros projetos.
 
-1. **Ativar o login**
-   - Firebase Console → Authentication → Sign-in method → ativar
-     **E-mail/senha**.
-   - Authentication → Settings → User actions → **desativar** "Enable
-     create (sign-up)" para ninguém se cadastrar sozinho. (Se essa opção
-     afetar outro app do mesmo projeto que usa cadastro público, não desative:
-     nesse caso a proteção é a lista de UIDs nas regras, passo 3.)
+1. Firebase Console → projeto `davirianapps` → **Firestore Database** →
+   aba **Rules**.
+2. **Mescle** o bloco abaixo nas regras que já existem, dentro de
+   `match /databases/{database}/documents { ... }`. Não apague regras de
+   outras coleções de outros apps; se já existir um bloco
+   `match /futstore_pedidos/...`, substitua só ele:
 
-2. **Criar os usuários dos sócios**
-   - Authentication → Users → Add user: um e-mail/senha forte para cada sócio.
-     Senha nova, longa, **sem reaproveitar o PIN antigo**.
-   - Anote o **UID** de cada usuário criado (coluna User UID).
+   ```
+   match /futstore_pedidos/{pedidoId} {
+     allow read, write: if false;
+   }
+   ```
 
-3. **Publicar as regras do Firestore**
-   - Abra `firestore.rules` deste repo e troque
-     `SUBSTITUIR_UID_SOCIO_1/2/3` pelos UIDs reais.
-   - Firebase Console → Firestore Database → Rules: **mescle** o bloco
-     `match /futstore_pedidos/...` (e as funções `ehSocio` /
-     `pedidoResumoValido`) nas regras que já existem. Não apague regras de
-     outras coleções de outros apps.
-   - Publish.
+   Se as regras atuais forem um curinga aberto do tipo
+   `match /{document=**} { allow read, write: if true; }`, o bloco acima
+   **não** fecha nada sozinho (regra permissiva de outro match continua
+   valendo): nesse caso é preciso fechar o curinga também, revisando antes
+   quais coleções dos outros apps dependem dele.
+3. **Publish** e aguarde a propagação (geralmente menos de 1 minuto).
+4. **Provar sem expor dado nenhum** (só o código HTTP interessa):
 
-4. **Testar**
-   - Abrir `loja.davirian.live/painel` deslogado: tem que pedir e-mail/senha.
-   - Entrar com um sócio: painel abre e lista os pedidos (pode estar vazio).
-   - Fazer um pedido de teste na loja: no painel aparece só item/valor/sócio,
-     sem nome/CPF/endereço. Depois apague o pedido de teste no console.
-   - Sem login, a coleção `futstore_pedidos` não pode ser lida.
+   ```
+   curl -s -o /dev/null -w "%{http_code}\n" "https://firestore.googleapis.com/v1/projects/davirianapps/databases/(default)/documents/futstore_pedidos?pageSize=1"
+   ```
+
+   Esperado depois de publicar: **403** (antes: 200). Não cole o corpo da
+   resposta em chat/print.
+
+## Para reabrir vendas no futuro (nesta ordem)
+
+1. Firebase Console → **Authentication** → Sign-in method → ativar
+   **E-mail/senha**. Em Settings → User actions, avaliar desativar
+   "Enable create (sign-up)" — só se nenhum outro app do mesmo projeto
+   depender de cadastro público.
+2. Authentication → Users → Add user: um e-mail/senha forte para cada
+   sócio, **sem reaproveitar o PIN antigo**. Anote o **UID** de cada um.
+3. Troque o bloco fechado pelas regras de sócio: leitura/alteração/
+   exclusão somente com `request.auth.uid` na lista de UIDs reais, e
+   criação pública apenas do resumo validado (campos e validações
+   descritos no comentário de `firestore.rules`).
+4. Publish, prove **403 sem login**, entre no `/painel` com um sócio e
+   confira a listagem.
+5. Só depois religue o checkout (`FUTSTORE_VENDAS_ATIVAS = true`) e faça
+   um pedido de teste, conferindo que no painel aparece só
+   item/valor/sócio, sem nome/CPF/endereço. Apague o pedido de teste no
+   console.
 
 ## Resíduos conhecidos
 
-- **Histórico do GitHub**: o repo é público e o histórico antigo ainda contém
-  os PINs e os pedidos fictícios. Tornar o repo privado não desfaz quem já
-  viu. Rotacionar os PINs (não usar mais) é o essencial; limpar o histórico
-  é opcional e só com aprovação do Davi.
-- **Regras publicadas**: o arquivo `firestore.rules` no repo não muda nada
-  sozinho — só vale depois do passo 3 no console.
-- **Spam de pedido falso**: o checkout público ainda cria o resumo validado;
-  alguém mal-intencionado pode criar pedidos falsos sem dado pessoal. Se isso
-  virar problema, o próximo passo é App Check/Turnstile ou gravar via backend.
+- **Histórico do GitHub**: o repo é público e o histórico antigo ainda
+  contém os PINs e os pedidos fictícios. Tornar o repo privado não desfaz
+  quem já viu. Rotacionar os PINs (não usar mais) é o essencial; limpar o
+  histórico é opcional e só com aprovação do Davi.
+- **Regras publicadas**: só vale o que foi publicado no console (passo
+  acima). Sem publicar, a coleção continua legível anonimamente.
+- **Spam de pedido falso** (quando reabrir): a criação pública do resumo
+  validado permite pedidos falsos sem dado pessoal. Se virar problema, o
+  próximo passo é App Check/Turnstile ou gravar via backend.
 - **Turnstile no login**: não entrou porque depende de criar as chaves no
-  Cloudflare. O Firebase Auth já limita tentativas de login; Turnstile seria
-  camada extra.
+  Cloudflare. O Firebase Auth já limita tentativas de login; Turnstile
+  seria camada extra.
