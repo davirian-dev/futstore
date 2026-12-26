@@ -70,14 +70,38 @@ function aplicarTravaVendas() {
     // Seções que descrevem o fluxo de compra ganham o aviso na frente.
     document.querySelectorAll(".nix-sec").forEach((sec) => {
         const h = sec.querySelector("h2");
-        if (!h || !/Como pedir|Por que a FutStore/.test(h.textContent)) return;
+        if (!h || !/Como pedir|Por que a FutStore|Entrega sem letra|Ficha do torcedor/.test(h.textContent)) return;
         if (sec.querySelector(".aviso-vendas-pausadas")) return;
         const aviso = document.createElement("p");
         aviso.className = "aviso-vendas-pausadas";
         aviso.style.cssText = "margin:10px 0;padding:12px 14px;border-radius:14px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);color:#fde68a;font-size:14px;line-height:1.55";
-        aviso.textContent = AVISO_VENDAS_PAUSADAS + " O passo a passo abaixo volta a valer quando a loja reabrir.";
+        aviso.textContent = AVISO_VENDAS_PAUSADAS + " O passo a passo abaixo volta a valer quando a loja reabrir. Por enquanto, o WhatsApp e a ficha servem só pra lista de espera/alerta, sem pedido nem pagamento.";
         h.after(aviso);
     });
+    // Rodapé "Pagamento": rotula a pausa em vez de vender Pix ativo.
+    document.querySelectorAll("footer h4").forEach((h) => {
+        if (!/^Pagamento$/.test((h.textContent || "").trim())) return;
+        const box = h.parentElement;
+        const p = box ? box.querySelector("p") : null;
+        if (p) p.textContent = "Vendas pausadas: nenhum pagamento é aceito agora. Quando a loja reabrir, o pagamento volta a ser Pix direto para a loja, com comprovante no WhatsApp. Sem cartão/parcelamento no site.";
+        const selos = box ? box.querySelector("div") : null;
+        if (selos) selos.innerHTML = "<div>⏸️ Sem pedidos nem pagamentos no momento</div><div>💬 WhatsApp só pra lista de espera e dúvidas</div><div>🛡️ Não envie Pix pra ninguém em nome da FutStore agora</div>";
+    });
+    // WhatsApp flutuante: continua pra dúvida/lista de espera, com a pausa dita
+    // no título, no aria-label e na mensagem que já vem escrita.
+    document.querySelectorAll('a[href*="wa.me/"]').forEach((a) => {
+        a.setAttribute("rel", "noopener");
+        if (!a.classList.contains("fixed")) return;
+        a.title = "Vendas pausadas — falar com a FutStore no WhatsApp (lista de espera)";
+        a.setAttribute("aria-label", a.title);
+        try {
+            const u = new URL(a.href);
+            u.searchParams.set("text", "Olá! Sei que as vendas da FutStore estão pausadas. Quero entrar na lista de espera e ser avisado quando reabrir.");
+            a.href = u.toString();
+        } catch (e) {}
+    });
+    const fichaBtn = document.querySelector('button[onclick*="enviarFichaWhatsApp"]');
+    if (fichaBtn) fichaBtn.textContent = "Enviar ficha e entrar na lista de espera";
 }
 
 let catalogo = [];
@@ -237,7 +261,7 @@ function enviarFichaWhatsApp(){
         statusFicha("Pra ativar alerta, marca pelo menos um tipo de alerta e o consentimento. Sem isso, a ficha fica só neste aparelho.");
         return;
     }
-    const msg="Olá! Quero ativar alerta da FutStore.\n\n"+fichaTexto(f)+"\n\nAutorizo aviso manual no WhatsApp só sobre esses alertas. Sei que posso cancelar respondendo SAIR.\nOrigem: "+origemTexto();
+    const msg=(vendasPausadas()?"Olá! Sei que as vendas da FutStore estão pausadas. Quero entrar na lista de espera e ativar alerta pra quando reabrir.\n\n":"Olá! Quero ativar alerta da FutStore.\n\n")+fichaTexto(f)+"\n\nAutorizo aviso manual no WhatsApp só sobre esses alertas. Sei que posso cancelar respondendo SAIR.\nOrigem: "+origemTexto();
     trackFutstore("alerta_optin",{interesses:f.interesses.join(","),tem_time:!!f.time,tem_tamanho:!!f.tamanho});
     trackFutstore("cta_whatsapp",{contexto:"ficha_alerta"});
     window.open("https://wa.me/5571996815876?text="+encodeURIComponent(msg),"_blank");
@@ -881,7 +905,11 @@ function iniciarCheckoutDireto(modo) {
 function montarPixCopiaCola(valor, txid) {
     if (vendasPausadas()) return ""; // trava: sem payload Pix com vendas pausadas
     const campo = (id, v) => id + String(v.length).padStart(2, '0') + v;
-    const chave = "futstore.brasil.financeiro@gmail.com";
+    // Chave Pix FORA do JS publico enquanto pausado (26/12/2026). Pre-reabertura:
+    // configurar a chave por caminho nao publico (servidor/config) com OK do Davi;
+    // sem chave configurada, nenhum payload e gerado (fail-closed).
+    const chave = "";
+    if (!chave) return "";
     const conta = campo('00', 'br.gov.bcb.pix') + campo('01', chave);
     const tx = String(txid || '***').replace(/[^A-Za-z0-9]/g, '').slice(0, 25) || '***';
     let payload = campo('00','01') + campo('26', conta) + campo('52','0000') + campo('53','986')
@@ -899,6 +927,7 @@ function montarPixCopiaCola(valor, txid) {
 
 function gerarPixComDados() {
     if (bloquearSePausado()) return;
+    if (!montarPixCopiaCola(1, "CHECK")) { alert("Pix indisponível no momento. Não envie pagamento — chame a loja no WhatsApp."); return; }
     const nome = document.getElementById("chk-nome").value.trim();
     const whatsapp = document.getElementById("chk-whatsapp").value.trim().replace(/\D/g, '');
     const cpf = document.getElementById("chk-cpf").value.trim();
@@ -1174,6 +1203,9 @@ function abrirModalInstitucional(tipo) {
         html = `<div class="space-y-4 text-center"><h3 class="text-base font-heading font-black text-white">Meus pedidos</h3><p class="text-xs text-slate-400">Ainda não há conta nem histórico automático no site. Para status do pedido, chame a loja no WhatsApp com o código FUT-...</p><a href="https://wa.me/5571996815876" target="_blank" class="block w-full py-2.5 rounded-xl bg-emerald-500 text-black font-extrabold text-xs">Chamar no WhatsApp</a></div>`;
     }
 
+    if (vendasPausadas() && ["trocas", "prazos", "privacidade", "faq", "quem-somos"].includes(tipo)) {
+        html = `<p class="text-xs text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 leading-relaxed">${AVISO_VENDAS_PAUSADAS} O texto abaixo vale para pedidos antigos e volta a valer para pedidos novos quando a loja reabrir.</p>` + html;
+    }
     container.innerHTML = html;
     document.getElementById("modal-institucional").classList.remove("hidden");
     lucide.createIcons();
